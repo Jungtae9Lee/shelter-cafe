@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#34386f">
 <title>달그락 셸터 카페</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="stage" aria-label="셸터 방. 가구를 선택한 뒤 방향키로 옮기고 R로 돌리고 Delete로 치웁니다." tabindex="0"></canvas>
@@ -32,12 +32,15 @@
   <button id="btnDone" type="button"><svg viewBox="0 0 24 24"><path d="M5 13l4.5 4.5L19 7"/></svg><span>완료</span></button>
 </div>
 
+<button id="btnTray" type="button" aria-expanded="false" aria-controls="tray"><svg viewBox="0 0 24 24"><path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v6H3zM6 18v2M18 18v2"/></svg><span>가구 배치</span></button>
+
 <section class="tray" id="tray" aria-label="꾸미기 재료">
   <div class="tabs" role="tablist">
     <button role="tab" type="button" data-tab="living" aria-selected="true">생활</button>
     <button role="tab" type="button" data-tab="work" aria-selected="false">작업</button>
     <button role="tab" type="button" data-tab="guard" aria-selected="false">방어</button>
     <button role="tab" type="button" data-tab="hang" aria-selected="false">벽걸이</button>
+    <button role="tab" type="button" data-tab="theme" aria-selected="false">테마</button>
     <button role="tab" type="button" data-tab="wall" aria-selected="false">벽지</button>
     <button role="tab" type="button" data-tab="floor" aria-selected="false">바닥</button>
   </div>
@@ -54,14 +57,14 @@
   <div id="slotGrid"></div>
 </dialog>
 
-<script src="js/sprites.js?v=3"></script>
-<script src="js/core.js?v=3"></script>
-<script src="js/art.js?v=3"></script>
-<script src="js/people.js?v=3"></script>
-<script src="js/furniture.js?v=3"></script>
-<script src="js/residents.js?v=3"></script>
-<script src="js/power.js?v=3"></script>
-<script src="js/platform.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/sprites.js?v=4"></script>
+<script src="js/core.js?v=4"></script>
+<script src="js/art.js?v=4"></script>
+<script src="js/people.js?v=4"></script>
+<script src="js/furniture.js?v=4"></script>
+<script src="js/residents.js?v=4"></script>
+<script src="js/power.js?v=4"></script>
+<script src="js/platform.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   'use strict';
   const { CATALOG } = root.Core;
   class Power {
-    constructor(folk, percent = 70) { this.folk = folk; this.time = 0; this.on = true; this.percent = percent; this.make = this.use = 0; this.count(); this.charge = this.cap * percent / 100; folk.lowPower = () => this.uses > 0 && this.percent < 45; }
+    constructor(folk, percent = 70) { this.folk = folk; this.time = 0; this.on = true; this.percent = percent; this.make = this.use = 0; this.count(); this.charge = this.cap * percent / 100; folk.lowPower = () => this.uses > 0 && this.percent < 60; }
     // 배치가 바뀌면 다시 센다. 저장된 양은 용량이 줄면 넘치는 만큼 사라진다.
     count() {
       let make = 0, gust = 0, use = 0, cap = 20;

@@ -5,10 +5,10 @@
 
   // 역할은 좋아하는 일에 가중치를 줄 뿐, 서로의 일도 돕는다. people.js의 WHO와 순서가 같다.
   const PEOPLE = [
-    { likes: { kitchen: 12, coffee: 4, crate: 2, fridge: 2, armory: 2, barricade: 2, blackboard: 3 }, zone: 0, cell: [6, 6], tap: ['다들 밥은 먹었어?', '문단속은 했지?', '오늘도 잘 버텼다'] },
-    { likes: { tower: 6, gunrack: 3, workbench: 4, bikegen: 3, wire: 2, laptop: 3 }, zone: 1, cell: [8, 11], tap: ['이상 없어', '…방심은 금물', '뒤는 내가 볼게'] },
-    { likes: { workbench: 4, generator: 3, wind: 3, tower: 3, bicycle: 3, scrap: 2 }, zone: 1, cell: [9, 5], tap: ['왔어?', '고칠 거 있으면 줘', '조용해서 좋다'] },
-    { likes: { planter: 7, kitchen: 5, tank: 3, bakery: 3, laundry: 3, bookshelf: 2 }, zone: 0, cell: [9, 6], tap: ['으응, 왔어?', '당근 하나 줄까', '천천히 해도 돼'] },
+    { likes: { kitchen: 12, coffee: 4, crate: 2, fridge: 2, barricade: 2, blackboard: 3, grill: 6, maptable: 3 }, zone: 0, cell: [6, 6], tap: ['다들 밥은 먹었어?', '문단속은 했지?', '오늘도 잘 버텼다'] },
+    { likes: { tower: 6, gunrack: 3, workbench: 4, bikegen: 3, wire: 2, laptop: 3, binocular: 4, fieldradio: 3 }, zone: 1, cell: [8, 11], tap: ['이상 없어', '…방심은 금물', '뒤는 내가 볼게'] },
+    { likes: { workbench: 4, generator: 3, wind: 3, tower: 3, bicycle: 3, scrap: 2, solder: 4, pcdesk: 3, arcade: 4 }, zone: 1, cell: [9, 5], tap: ['왔어?', '고칠 거 있으면 줘', '조용해서 좋다'] },
+    { likes: { planter: 14, kitchen: 5, tank: 3, bakery: 3, laundry: 3, bookshelf: 2, planktree: 2 }, zone: 0, cell: [9, 6], tap: ['으응, 왔어?', '당근 하나 줄까', '천천히 해도 돼'] },
   ];
   const EAT = ['잘 먹겠습니다', '따뜻해', '반 나눠 줄게', '맛있다!', '♥'];
   const REST = ['♪', '밖이 조용하네', '쉬어 가자', '별이 떨어진다'];
@@ -48,7 +48,7 @@
 
     // 배치가 바뀔 때마다 구역별로 호출. 가구에 깔린 주민은 가까운 빈칸으로 비켜난다.
     setLayout(zi, items, added) {
-      this.zones[zi] = { items, occ: C.occupancy(items) };
+      this.zones[zi] = { items, occ: C.blockers(items) };
       for (const g of this.list) {
         if (g.task && g.task.id != null && !this.find(g.task.id)) { g.task = null; if (g.mode === 'walk' && g.zone !== zi) { g.path = g.path.slice(0, 1); } }
         if (g.zone !== zi || g.mode === 'out') continue;
@@ -123,24 +123,28 @@
       else {
         const { it } = this.find(task.id), near = [];
         for (const [x, y] of C.cells(it)) DIRS.forEach(([dx, dy], d) => { if (map.has(x + dx, y + dy)) near.push({ kind: 'visit', cell: [x + dx, y + dy], face: (d + 2) % 4, front: d === it.rot }); });
-        const front = near.filter((n) => n.front);
+        const front = near.filter((n) => (task.kind === 'watch' ? n.face === this.outward(it) : n.front)); if (task.kind === 'watch' && !front.length) return false;
         if (near.length) at = this.pick(front.length ? front : near);
       }
       if (!at) return false;
       g.task = task; g.at = at; g.path = map.to(...at.cell); g.mode = 'walk'; g.wait = 0; g.act = null; g.doing = task.doing;
       return true;
     }
+    // 방어선에 놓인 가구가 막고 있는 바깥 방향. 앞쪽 두 변이 아니면 null
+    outward(it) { const [w, d] = C.size(it.type, it.rot); return it.y + d === N ? 0 : it.x + w === N ? 3 : null; }
     tasks(g) {
       const seats = [], jobs = [];
-      this.zones.forEach((z, zone) => z.items.forEach((it) => {
+      this.zones.forEach((z, zone) => { const line = []; z.items.forEach((it) => {
         const def = CATALOG[it.type], here = zone === g.zone ? 1 : 0.45;
         if (def.wall || def.flat) return;
         C.seatsOf(it).forEach((s) => { if (this.seatTaken(g, it.id, s.idx)) return; if (s.pose === 'lie' && !g.id) return; // 주인공은 자는 그림이 없다
           if (s.pose === 'guard') jobs.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.likes[it.type] || 0.7), doing: '경비 서기' });
           else if (s.pose === 'pedal') jobs.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: this.lowPower() ? 25 : g.likes[it.type] || 1, doing: '페달 밟기' }); else seats.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.hungry && this.tableAhead(zone, s) ? 30 : 1), doing: g.hungry ? '식사' : '휴식' }); });
+        if (def.group === 'guard' && this.outward(it) != null) line.push(it);
         const short = def.job && Object.entries(def.job.cost || {}).some(([k, v]) => this.stock[k] < v);
         if (!short && !(def.seats && ['guard', 'pedal'].includes(def.seats[0][3]))) jobs.push({ kind: 'visit', zone, id: it.id, w: here * (g.likes[it.type] || (def.job ? 1 : 0.4)), doing: def.job ? def.job.name : '둘러보기' });
-      }));
+      });
+        if (line.length) jobs.push({ kind: 'watch', zone, id: this.pick(line).id, w: (zone === g.zone ? 1 : 0.45) * (g.likes.tower ? 5 : 1.5), doing: '경비 서기' }); });
       return { seats, jobs };
     }
     // 가중치 순서로 뽑아 갈 수 있는 첫 일을 고른다
@@ -199,6 +203,7 @@
       }
       g.dir = at.face;
       if (task.kind === 'store') return this.unload(g);
+      if (task.kind === 'watch') { this.say(g, this.pick(WATCH)); g.act = 'guard'; g.t = 6 + this.rng() * 4; g.tired++; return; }
       const def = CATALOG[f.it.type], job = def.job;
       this.say(g, this.pick(def.lines));
       g.act = job ? job.act : null; g.t = 3.4 + this.rng() * 1.6; g.tired++;

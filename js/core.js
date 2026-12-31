@@ -8,7 +8,7 @@
 
   // front(앞면)는 로컬 +y. rot은 시계 방향 90도 단위.
   // 가구 목록은 furniture.js가 register로 채운다.
-  const CATALOG = {};
+  const CATALOG = {}, SETS = {}; // SETS: 테마 세트의 이름
   const register = (id, def) => { CATALOG[id] = { w: 1, d: 1, ...def }; };
 
   // 구역 목록. 3, 4구역은 여기에 항목을 더하고 doors로 이으면 된다.
@@ -16,36 +16,46 @@
   const ZONES = [
     { id: 'living', name: '생활 구역', wall: 'cream', floor: 'wood', doors: [{ rot: 0, pos: 15, to: 'work' }], layout: [
       // 오른쪽 뒷벽: 책, 부엌, 욕실
-      ['bookshelf', 0, 0, 0], ['pantry', 2, 0, 0], ['fridge', 4, 0, 0], ['kitchen', 5, 0, 0], ['coffee', 7, 0, 0], ['bakery', 9, 0, 0], ['cooler', 12, 0, 0], ['shower', 13, 0, 0], ['monstera', 17, 0, 0],
+      ['bookshelf', 0, 0, 0], ['pantry', 2, 0, 0], ['fridge', 4, 0, 0], ['kitchen', 5, 0, 0], ['coffee', 7, 0, 0], ['bakery', 9, 0, 0], ['cooler', 12, 0, 0], ['shower', 13, 0, 0],
       // 왼쪽 뒷벽: 침실
       ['bunk', 0, 1, 3], ['bunk', 0, 4, 3], ['nightstand', 0, 7, 3], ['bunk', 0, 8, 3], ['cot', 0, 11, 3], ['vending', 0, 13, 3], ['stove', 0, 15, 3], ['nightstand', 2, 2, 3],
       // 식사 자리
-      ['rug', 4, 3, 0], ['diner', 4, 3, 3], ['rug', 8, 3, 0], ['diner', 8, 3, 3], ['crate', 7, 4, 3], ['bottles', 11, 3, 3], ['monstera', 3, 6, 3],
+      ['rug', 4, 3, 0], ['diner', 4, 3, 3], ['crate', 7, 4, 3], ['bottles', 12, 5, 3],
+      // 차 모임
+      ['rug', 8, 2, 0], ['teatable', 9, 3, 3], ['wicker', 8, 3, 3], ['wicker', 10, 2, 0], ['teapot', 9, 4, 0], ['cookies', 10, 3, 3], ['wildflower', 9, 3, 3], ['monstera', 3, 6, 3],
       // 거실
       ['rug', 4, 10, 0], ['redsofa', 3, 10, 3], ['sofa', 4, 9, 0], ['stove', 3, 9, 3], ['nightstand', 3, 13, 3], ['tv', 7, 7, 0], ['rug', 7, 10, 0], ['armchair', 7, 10, 3], ['beanbags', 9, 12, 0], ['bookshelf', 10, 9, 3], ['monstera', 6, 9, 3],
       // 놀이터와 빨래
-      ['laundry', 12, 3, 0], ['claw', 14, 3, 0], ['plushpile', 13, 6, 3], ['beanbags', 10, 6, 0], ['hammock', 12, 10, 0], ['monstera', 15, 10, 3], ['schooldesk', 13, 13, 3], ['chair', 12, 13, 3], ['monstera', 5, 14, 3], ['cushions', 7, 13, 3],
-      // 앞쪽(열린 가장자리): 방어
-      ['tower', 0, 16, 3], ['barricade', 3, 16, 0], ['sandbag', 7, 17, 0], ['barricade', 9, 16, 0], ['fence', 13, 17, 0], ['supplies', 16, 16, 3],
-      ['sandbag', 17, 1, 3], ['fence', 17, 3, 3], ['sandbag', 17, 5, 3], ['wire', 17, 7, 3], ['barricade', 16, 11, 3], ['sandbag', 17, 9, 3],
-      ['bulbs', 1, -1, 0], ['map', 4, -1, 0], ['clock', 6, -1, 0], ['boarded', 7, -1, 0], ['bulbs', 9, -1, 0], ['boarded', 13, -1, 0], ['bulbs', -1, 1, 3], ['boarded', -1, 4, 3], ['bulbs', -1, 6, 3], ['boarded', -1, 10, 3], ['clock', -1, 12, 3], ['bulbs', -1, 14, 3],
+      ['laundry', 12, 3, 0], ['claw', 14, 3, 0], ['plushpile', 13, 6, 3], ['hammock', 12, 9, 0], ['monstera', 15, 10, 3],
+      // 통나무 자리와 축제
+      ['logtable', 12, 13, 3], ['logchair', 11, 13, 3], ['logchair', 13, 12, 0], ['cancake', 12, 14, 3], ['ironstove', 15, 12, 0], ['logcabinet', 10, 6, 0], ['planktree', 3, 14, 3], ['gifts', 5, 14, 3], ['bunting', 6, 14, 0], ['photoline', 3, 8, 0],
+      // 방어선: 바깥에 드러난 앞쪽 두 변(y=17, x=17)을 끊김 없이 두른다
+      ['tower', 0, 16, 0], ['sandbag', 2, 17, 0], ['barricade', 4, 16, 0], ['fence', 8, 17, 0], ['wire', 10, 17, 0], ['sandbag', 12, 17, 0], ['fence', 14, 17, 0], ['tower', 16, 16, 3],
+      ['fence', 17, 0, 3], ['sandbag', 17, 2, 3], ['wire', 17, 4, 3], ['fence', 17, 6, 3], ['barricade', 16, 8, 3], ['sandbag', 17, 12, 3], ['wire', 17, 14, 3],
+      ['gunrack', 2, 16, 0], ['sandbag', 10, 16, 0], ['sandbag', 16, 4, 3], ['supplies', 14, 15, 3],
+      ['bulbs', 1, -1, 0], ['map', 4, -1, 0], ['clock', 6, -1, 0], ['boarded', 7, -1, 0], ['bulbs', 9, -1, 0], ['boarded', 13, -1, 0], ['tapestry', 16, -1, 0], ['bulbs', -1, 1, 3], ['boarded', -1, 4, 3], ['bulbs', -1, 6, 3], ['boarded', -1, 10, 3], ['clock', -1, 12, 3], ['bulbs', -1, 14, 3],
     ] },
     { id: 'work', name: '작업 구역', wall: 'cement', floor: 'cement', doors: [{ rot: 3, pos: 15, to: 'living' }, { rot: 0, pos: 15, to: 'out' }], layout: [
       // 오른쪽 뒷벽: 공방
-      ['tank', 0, 0, 3], ['partshelf', 1, 0, 0], ['workbench', 3, 0, 0], ['workbench', 5, 0, 0], ['locker', 7, 0, 0], ['battery', 9, 0, 0], ['battery', 11, 0, 0], ['generator', 13, 0, 0], ['crate', 17, 0, 3],
+      ['tank', 0, 0, 3], ['partshelf', 1, 0, 0], ['workbench', 3, 0, 0], ['workbench', 5, 0, 0], ['locker', 7, 0, 0], ['battery', 9, 0, 0], ['battery', 11, 0, 0], ['generator', 13, 0, 0],
       // 왼쪽 뒷벽: 무기고
-      ['tank', 0, 1, 3], ['partshelf', 0, 2, 3], ['radio', 0, 4, 3], ['gunrack', 0, 6, 3], ['gunrack', 0, 8, 3], ['supplies', 0, 10, 3], ['crate', 0, 12, 3], ['stove', 0, 13, 3],
+      ['tank', 0, 1, 3], ['partshelf', 0, 2, 3], ['radio', 0, 4, 3], ['gunrack', 0, 6, 3], ['crate', 0, 8, 3], ['stove', 0, 9, 3], ['supplies', 0, 10, 3], ['server', 0, 12, 0],
       // 발전 구역
-      ['bikegen', 3, 3, 3], ['wind', 6, 3, 3], ['solar', 9, 3, 0], ['bikegen', 3, 6, 3],
+      ['bikegen', 3, 3, 3], ['wind', 6, 3, 3], ['solar', 9, 3, 0],
       // 가운데 작업장
-      ['scrap', 6, 6, 0], ['workbench', 6, 9, 0], ['barrow', 9, 7, 3], ['crate', 8, 9, 3],
+      ['solder', 6, 9, 0], ['barrow', 9, 7, 3], ['energybox', 8, 9, 3],
       // 작전실
-      ['rug', 3, 11, 0], ['blackboard', 3, 10, 0], ['desk', 2, 11, 3], ['laptop', 5, 12, 3], ['podium', 2, 13, 3], ['schooldesk', 6, 12, 3], ['chair', 3, 13, 3], ['cot', 8, 12, 3], ['bottles', 8, 14, 3],
-      // 텃밭
-      ['planter', 13, 3, 3], ['planter', 11, 6, 3], ['planter', 14, 6, 3], ['planter', 11, 9, 3], ['planter', 14, 9, 3], ['tank', 12, 5, 3], ['monstera', 13, 11, 3], ['bicycle', 11, 13, 0],
-      // 앞쪽: 방어선
-      ['tower', 0, 16, 3], ['barricade', 2, 16, 0], ['wire', 6, 17, 0], ['sandbag', 8, 17, 0], ['barricade', 10, 16, 0], ['wire', 14, 17, 0],
-      ['sandbag', 17, 2, 3], ['wire', 17, 4, 3], ['fence', 17, 6, 3], ['barricade', 16, 11, 3], ['sandbag', 17, 8, 3], ['supplies', 16, 16, 3],
+      ['rug', 3, 11, 0], ['blackboard', 3, 10, 0], ['pcdesk', 2, 11, 3], ['officechair', 3, 12, 3], ['laptop', 5, 12, 3], ['podium', 2, 13, 3],
+      // 정찰 캠프
+      ['tent', 8, 11, 3], ['maptable', 12, 12, 0], ['fieldradio', 12, 14, 3], ['ammobox', 14, 13, 3], ['binocular', 16, 13, 3],
+      // 체력 단련장
+      ['punchbag', 3, 6, 0], ['tires', 6, 6, 3], ['gymmat', 5, 3, 3], ['dumbbells', 5, 8, 0],
+      // 텃밭과 빗물
+      ['rainbarrel', 13, 3, 3], ['purifier', 14, 9, 3], ['planter', 11, 6, 3], ['planter', 14, 6, 3], ['planter', 11, 9, 3], ['tank', 12, 5, 3],
+      // 방어선: 앞쪽 두 변. 왼쪽 문 앞(0~1, 14~16)은 통로로 비운다
+      ['sandbag', 0, 17, 0], ['tower', 2, 16, 0], ['barricade', 4, 16, 0], ['wire', 8, 17, 0], ['sandbag', 10, 17, 0], ['barricade', 12, 16, 0], ['tower', 16, 16, 3],
+      ['sandbag', 17, 0, 3], ['fence', 17, 2, 3], ['wire', 17, 4, 3], ['fence', 17, 6, 3], ['barricade', 16, 8, 3], ['sandbag', 17, 12, 3], ['wire', 17, 14, 3],
+      ['gunrack', 4, 15, 0], ['sandbag', 8, 16, 0], ['sandbag', 16, 4, 3],
       ['map', 1, -1, 0], ['map', 4, -1, 0], ['boarded', 7, -1, 0], ['bulbs', 9, -1, 0], ['clock', 13, -1, 0], ['boarded', -1, 2, 3], ['bulbs', -1, 4, 3], ['map', -1, 8, 3], ['boarded', -1, 11, 3],
     ] },
   ];
@@ -88,15 +98,30 @@
     return it.rot === 0 ? it.y === -1 && it.x >= 0 && it.x + w <= N : it.rot === 3 && it.x === -1 && it.y >= 0 && it.y + d <= N;
   }
 
-  // 러그(flat)는 가구 아래에 깔리므로 자기들끼리만 겹침을 따진다.
-  function occupancy(items, exceptId, flat = false) {
+  // 층: 0 가구, 1 러그(flat, 가구 아래에 깔린다), 2 작은 물건(top, 바닥이나 surface가 있는 탁자 위에 놓는다). 같은 층끼리만 겹침을 따진다.
+  const layer = (type) => (CATALOG[type].flat ? 1 : CATALOG[type].top ? 2 : 0);
+  function occupancy(items, exceptId, level = 0) {
     const m = new Map();
-    for (const it of items) if (it.id !== exceptId && !!CATALOG[it.type].flat === flat) for (const [x, y] of cells(it)) m.set(key(x, y), it);
+    for (const it of items) if (it.id !== exceptId && layer(it.type) === level) for (const [x, y] of cells(it)) m.set(key(x, y), it);
     return m;
   }
   function canPlace(items, it, zi = 0) {
-    const occ = occupancy(items, it.id, !!CATALOG[it.type].flat);
-    return fits(it) && cells(it).every(([x, y]) => !occ.has(key(x, y)) && (CATALOG[it.type].flat || !reserved(zi, x, y)));
+    const level = layer(it.type), occ = occupancy(items, it.id, level), other = level === 1 ? null : occupancy(items, it.id, 2 - level); // 가구와 작은 물건은 탁자에서만 겹친다
+    return fits(it) && cells(it).every(([x, y]) => { const k = key(x, y), o = other && other.get(k); return !occ.has(k) && (!o || CATALOG[(level ? o : it).type].surface) && (level === 1 || !reserved(zi, x, y)); });
+  }
+  // 주민이 지나갈 수 없는 칸: 가구와 바닥에 놓인 작은 물건
+  function blockers(items) { const m = occupancy(items, null, 2); for (const [k, it] of occupancy(items)) m.set(k, it); return m; }
+  // 작은 물건이 놓인 높이. 탁자를 치우면 바닥으로 내려온다
+  function heightOf(items, it) { if (layer(it.type) !== 2) return 0; const o = occupancy(items).get(key(it.x, it.y)); return (o && CATALOG[o.type].surface) || 0; }
+  function sceneBox(it, z = 0) { const [a, b] = size(it.type, it.rot); return [it.x, it.y, z, it.x + a, it.y + b, CATALOG[it.type].surface || 3 + z]; }
+  // 탁자를 from에서 next로 옮길 때 위에 놓인 물건도 함께 옮긴다. 놓을 수 없으면 null, 되면 옮긴 물건 목록
+  const ridersOf = (items, it) => { if (!CATALOG[it.type].surface) return []; const at = new Set(cells(it).map(([x, y]) => key(x, y))); return items.filter((q) => layer(q.type) === 2 && at.has(key(q.x, q.y))); };
+  function carry(items, from, next, zi, riders = ridersOf(items, from)) {
+    const all = items.filter((q) => q.id !== from.id && !riders.some((r) => r.id === q.id)), out = [];
+    if (!canPlace(all, next, zi)) return null;
+    all.push(next);
+    for (const r of riders) { const m = { ...r, x: r.x + next.x - from.x, y: r.y + next.y - from.y }; if (!canPlace(all, m, zi)) return null; all.push(m); out.push(m); }
+    return out;
   }
   // 제자리 회전이 막히면 한 칸 안에서 밀어 본다. 불가능하면 null.
   // 벽 소품은 돌리는 대신 맞은편 벽으로 옮긴다.
@@ -199,6 +224,7 @@
 
   // 10x10칸이던 버전(v2 이하)의 기본 배치. 손대지 않았으면 새 기본 배치로 바꾸고, 직접 꾸민 구역은 옮겨 온다.
   const OLD_N = 10, OLD_DEFAULTS = { living: [2671061024, 1932971398], work: [4027529082, 3475291255] };
+  const V3_DEFAULTS = { living: [3031980865], work: [2532166240] }; // 18x18칸이 된 뒤의 지난 기본 배치
   function signature(z) { const t = z.items.map((i) => i && [i.type, i.x, i.y, i.rot].join()).sort().join('|'); let k = 5381; for (let i = 0; i < t.length; i++) k = (k * 33 + t.charCodeAt(i)) >>> 0; return k; }
   // 예전 방 안에 있던 가구만 받는다. 앞쪽 가장자리의 방어 가구는 새 가장자리로 밀어낸다.
   function widen(it) {
@@ -209,7 +235,8 @@
   }
 
   // 저장 데이터가 깨졌거나 겹쳐 있어도 유효한 배치만 살린다. 나중에 생긴 구역은 기본 배치로 채운다.
-  function sanitize(s) {
+  // fresh: 손대지 않은 지난 기본 배치를 새 기본 배치로 바꾼다(보관함에 일부러 넣어 둔 배치는 그대로 둔다)
+  function sanitize(s, fresh = false) {
     if (!s || typeof s !== 'object' || !Array.isArray(s.zones)) return null;
     const out = defaultState(), old = s.v !== 3;
     let id = 0;
@@ -219,6 +246,7 @@
       const z = s.zones.find((q) => q && q.id === base.id && Array.isArray(q.items));
       if (!z || (old && OLD_DEFAULTS[base.id].includes(signature(z)))) return { ...base, items: base.items.map((it) => ({ ...it, id: ++id })) };
       const r = { id: base.id, wall: has(WALLS, z.wall) ? z.wall : base.wall, floor: has(FLOORS, z.floor) ? z.floor : base.floor, items: [] };
+      if (fresh && !old && V3_DEFAULTS[base.id].includes(signature(z))) return { ...r, items: base.items.map((it) => ({ ...it, id: ++id })) };
       const homeless = [];
       for (const q of z.items) {
         if (!q || !has(CATALOG, q.type) || ![q.x, q.y, q.rot].every(Number.isInteger) || q.rot < 0 || q.rot > 3) continue;
@@ -241,7 +269,7 @@
     constructor(storage) { this.s = storage; }
     read(k) { try { return JSON.parse(this.s.get(k)); } catch { return null; } }
     write(k, v) { try { this.s.set(k, JSON.stringify(v)); return true; } catch { return false; } }
-    loadCurrent() { return sanitize(this.read('iso-cafe.current')); }
+    loadCurrent() { return sanitize(this.read('iso-cafe.current'), true); }
     saveCurrent(state) { return this.write('iso-cafe.current', state); }
     slots() {
       const raw = this.read('iso-cafe.slots');
@@ -255,6 +283,6 @@
     setSlot(i, rec) { const a = this.slots(); a[i] = rec; return this.write('iso-cafe.slots', a); }
   }
 
-  root.Core = { N, HW, HH, ZP, WALL, CATALOG, register, ZONES, doorCell, reserved, WALLS, FLOORS, RES, MAX_STOCK, DIRS, SLOT_COUNT, project, unproject,
-    size, rotPoint, rotBox, cells, inside, key, onWall, occupancy, canPlace, rotated, findSpot, depthSort, flood, seatsOf, defaultState, sanitize, Store };
+  root.Core = { N, HW, HH, ZP, WALL, CATALOG, SETS, register, ZONES, doorCell, reserved, WALLS, FLOORS, RES, MAX_STOCK, DIRS, SLOT_COUNT, project, unproject,
+    size, rotPoint, rotBox, cells, inside, key, onWall, layer, occupancy, blockers, heightOf, sceneBox, ridersOf, carry, canPlace, rotated, findSpot, depthSort, flood, seatsOf, defaultState, sanitize, Store };
 })(globalThis);

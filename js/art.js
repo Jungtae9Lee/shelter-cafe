@@ -212,9 +212,13 @@
   }
   // 시트 좌표를 가구 원점 기준 화면 좌표로(원래 방향)
   function fromSheet(type, [X, Y]) { const q = place(type, C.CATALOG[type].native), [x0, y0, x1, y1] = q.m.area; return [q.x + (X - x0) / (x1 - x0) * q.w, q.y + (Y - y0) / (y1 - y0) * q.h]; }
+  // 탁자 윗면의 높이: 시트에서 윗면 가운데를 짚는다
+  function topAt(type, at) { const d = C.CATALOG[type]; return ((d.w + d.d) * HH / 2 - fromSheet(type, at)[1]) / ZP; }
   // 앉는 자리: 시트에서 엉덩이가 닿는 점과, 깊이를 정할 칸 좌표의 합 → 3차원 좌표
   function seatAt(type, at, sum, pose, dir) { const [sx, sy] = fromSheet(type, at), u = sx / HW; return [(u + sum) / 2, (sum - u) / 2, (sum * HH - sy) / ZP, pose, dir]; }
 
+  // 켜진 네온관
+  function tube(c, pts, color) { c.save(); c.lineJoin = c.lineCap = 'round'; c.beginPath(); pts.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); for (const [w, a] of [[9, 0.16], [5.5, 0.35], [3.2, 1]]) { c.globalAlpha = a; c.strokeStyle = color; c.lineWidth = w; c.stroke(); } c.globalAlpha = 0.9; c.strokeStyle = '#fff'; c.lineWidth = 1; c.stroke(); c.restore(); }
   // people: [{ seat, draw }] 이면 앉은 주민을 부품 사이에 끼워 정렬한다.
   function drawItem(c, type, rot, people = []) {
     const k = C.CATALOG[type];
@@ -223,7 +227,8 @@
       const put = (mask) => { c.save(); c.translate(q.flip ? q.x + q.w : q.x, q.y); if (q.flip) c.scale(-1, 1);
         if (mask) { c.beginPath(); for (const p of mask) { p.forEach(([X, Y], i) => c[i ? 'lineTo' : 'moveTo']((X - x0) / (x1 - x0) * q.w, (Y - y0) / (y1 - y0) * q.h)); c.closePath(); } c.clip(); }
         pic(c, k.img, 0, 0, q.w, q.h);
-        if (k.use && !env.power && !mask) for (const sc of k.screen) poly(c, sc.map(([X, Y]) => [(X - x0) / (x1 - x0) * q.w, (Y - y0) / (y1 - y0) * q.h]), 'rgba(16,20,30,.7)'); // 정전이면 화면이 꺼진다
+        if (k.use && !env.power && !mask) for (const sc of k.screen || []) poly(c, sc.map(([X, Y]) => [(X - x0) / (x1 - x0) * q.w, (Y - y0) / (y1 - y0) * q.h]), 'rgba(16,20,30,.7)'); // 정전이면 화면이 꺼진다
+        if (k.lit && env.power && !mask) for (const t of k.lit) tube(c, t.pts.map(([X, Y]) => [(X - x0) / (x1 - x0) * q.w, (Y - y0) / (y1 - y0) * q.h]), t.color);
         c.restore(); };
       put(); if (!people.length) return;
       people.slice().sort((a, b) => a.seat.x + a.seat.y - b.seat.x - b.seat.y).forEach((p) => p.draw(c));
@@ -251,7 +256,8 @@
     return boundCache.get(k);
   }
   // 빛은 왼쪽 위에서 온다. 바닥 그림자는 오른쪽으로 번진다.
-  function shadow(c, it) {
+  function shadow(c, it, z = 0) {
+    if (z) { const [x, y] = project(it.x + 0.5, it.y + 0.5, z), q = HW * (C.CATALOG[it.type].k ?? 1); oval(c, x + 3, y + 1, q * 0.8, q * 0.4, 'rgba(52,24,50,.16)'); return; }
     const d = C.CATALOG[it.type], [w, h] = C.size(it.type, it.rot), tall = d.img ? 0.5 : Math.min(1, Math.max(...parts(it.type).map((p) => p.b[5])) / 2), n = d.img ? (1 - (d.k ?? 1)) * 0.5 : 0, i0 = n * w + (d.img ? 0.1 : 0), j0 = n * h + (d.img ? 0.1 : 0);
     if (d.round) { const [x, y] = project(it.x + w / 2, it.y + h / 2), q = (w + h) * HW * (d.k ?? 1) / 2; for (let i = 0; i < 3; i++) oval(c, x + 7, y + 2, q * (0.86 + i * 0.1), q * (0.44 + i * 0.05), 'rgba(52,24,50,.11)'); return; }
     for (let i = 0; i < 4; i++) { const e = i * 0.045; poly(c, [[i0 - e, j0 - e], [w - i0 - 0.06 + tall * 0.34 - e, j0 - e + 0.05], [w - i0 + tall * 0.34 - e, h - j0 - 0.04 + e], [w - i0 - 0.1, h - j0 + 0.08 + e], [i0 - e, h - j0 + 0.02 + e]].map(([x, y]) => project(it.x + x, it.y + y)), `rgba(52,24,60,${d.img ? 0.085 : 0.1})`); }
@@ -362,9 +368,9 @@
     const k = (t % 11) / 1.6; if (k < 1) { const x = w * (0.95 - 0.35 * k), y = h * (0.03 + 0.2 * k); line(c, [[x + 60, y - 34], [x, y]], `rgba(255,236,190,${0.7 * (1 - k)})`, 2.5); }
   }
   // 조명 빛 번짐. 가구 정의의 glow: { at: [x, y, z] 또는 px: [시트 좌표], r, color }
-  function drawGlow(c, it, t) {
+  function drawGlow(c, it, t, z = 0) {
     const d = C.CATALOG[it.type], g0 = d.glow; if (!g0 || (d.use && !env.power)) return;
-    let x, y; const [ox, oy] = project(it.x, it.y);
+    let x, y; const [ox, oy] = project(it.x, it.y, z);
     if (g0.px) { const q = fromSheet(it.type, g0.px), s = it.rot === d.native ? 1 : -1; x = ox + q[0] * s; y = oy + q[1]; } // 그림 가구: 시트 좌표
     else { const [a, b] = C.rotPoint(g0.at[0], g0.at[1], d.w, d.d, it.rot); [x, y] = project(it.x + a, it.y + b, g0.at[2]); }
     const r = g0.r * (1 + Math.sin(t * 5 + it.id) * 0.02), g = c.createRadialGradient(x, y, 2, x, y, r);
@@ -390,5 +396,5 @@
     c.fillStyle = text === '♥' ? CORAL : INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, -h / 2 - 7.5); c.restore();
   }
 
-  root.Art = { load, pic, place, seatAt, kit, parts, env, bounds, paintSky, drawSparks, drawGlow, drawBeam, drawItem, silhouettes, shadow, drawRoom, drawBubble, wallPaint, floorPaint, BOUNDS, poly, oval, hexPts };
+  root.Art = { load, pic, place, seatAt, topAt, kit, parts, env, bounds, paintSky, drawSparks, drawGlow, drawBeam, drawItem, silhouettes, shadow, drawRoom, drawBubble, wallPaint, floorPaint, BOUNDS, poly, oval, hexPts };
 })(globalThis);

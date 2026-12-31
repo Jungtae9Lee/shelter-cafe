@@ -179,7 +179,7 @@
 
   // ---- 전력 ---- make: 만드는 양(초당), store: 저장량, use: 쓰는 양. screen: 꺼지면 어두워지는 부분(시트 좌표)
   pic('bikegen', '자전거 발전기', 'work', 3, 2, 2, { k: 0.92, pedal: 4, sit: [[[238, 247], 2.4, 'pedal', 0]], lines: ['오늘은 내가 밟을게'] });
-  pic('solar', '태양광 패널', 'work', 3, 3, 2, { k: 0.94, make: 0.8, job: job('패널 닦기', 'hammer'), lines: ['먼지만 닦아도 다르네', '해야, 고마워'] });
+  pic('solar', '태양광 패널', 'work', 3, 3, 2, { k: 0.94, make: 1.2, job: job('패널 닦기', 'hammer'), lines: ['먼지만 닦아도 다르네', '해야, 고마워'] });
   pic('wind', '고철 풍력 발전기', 'work', 3, 2, 2, { k: 0.86, round: true, make: 0.7, gust: true, job: job('날개 점검', 'hammer'), lines: ['바람 좋다!', '드럼통이 이렇게 되다니', '덜컹덜컹 잘 돈다'] });
   pic('battery', '축전지 선반', 'work', 0, 2, 1, { k: 0.92, store: 60, job: job('축전지 점검', 'hammer'), lines: ['눈금이 올라간다', '전선 조심', '밤새 버티겠어'] });
   pic('desk', '컴퓨터 책상', 'work', 3, 2, 1, { use: 0.5, screen: [[[178, 672], [236, 648], [236, 706], [178, 734]], [[108, 672], [140, 668], [146, 692], [114, 700]]], glow: { px: [207, 692], r: 48, color: '#58d8a0' }, job: job('기록 남기기', 'list'), lines: ['오늘의 일기, 맑음', '아직 켜지네!', '사진을 정리해 뒀어'] });
@@ -193,7 +193,7 @@
   pic('workbench', '작업대', 'work', 3, 2, 1, { job: job('수리', 'hammer', { cost: { parts: 1 } }), lines: ['라디오 고쳐 볼까', '나사 하나가 없네', '거의 다 됐어!'] });
   pic('partshelf', '부품 선반', 'work', 3, 2, 1, { k: 0.86, stores: 'parts', job: job('부품 정리', 'list'), lines: ['나사는 크기별로', '건전지 찾았다', '이 상자는 뭐지?'] });
   pic('scrap', '자재 더미', 'work', 3, 3, 2, { k: 0.95, stores: 'parts', job: job('자재 고르기', 'hammer'), lines: ['이건 아직 쓸 만해', '판자는 이쪽으로', '보물이다!'] });
-  pic('generator', '덜덜 발전기', 'work', 3, 2, 1, { make: 1.2, job: job('발전기 점검', 'hammer'), lines: ['오늘도 잘 돈다', '덜덜덜덜', '불 안 꺼지게 부탁해'] });
+  pic('generator', '덜덜 발전기', 'work', 3, 2, 1, { make: 2.2, job: job('발전기 점검', 'hammer'), lines: ['오늘도 잘 돈다', '덜덜덜덜', '불 안 꺼지게 부탁해'] });
   pic('planter', '텃밭 상자', 'work', 3, 2, 2, { k: 0.95, job: job('텃밭 가꾸기', 'water', { cost: { water: 1 }, gain: { food: 2 } }), lines: ['물 줄 시간이야', '싹이 났어!', '당근아 힘내'] });
   pic('tank', '물탱크', 'work', 3, 1, 1, { stores: 'water', job: job('빗물 받기', 'water', { gain: { water: 1 } }), lines: ['빗물이 모였네', '새는 데는 없네', '한 컵만 마실게'] });
   pic('radio', '무전 책상', 'work', 3, 2, 1, { k: 0.92, job: job('무전 듣기', 'list'), glow: { px: [425, 690], r: 34, color: '#ffd27a' }, lines: ['여기는 달그락, 응답해', '치직… 누구 있어요?', '북쪽은 비가 온대'] });
@@ -208,10 +208,87 @@
   pic('tower', '감시대', 'guard', 3, 2, 2, { k: 0.9, sit: [[[1170, 340], 2.2, 'guard']], lines: ['높은 데가 좋아'],
     front: [[[1186, 292], [1202, 300], [1202, 222], [1118, 205], [1118, 180], [1204, 143], [1298, 180], [1290, 212], [1220, 250], [1220, 290], [1290, 250], [1302, 322], [1212, 372], [1186, 350]]] });
 
+  // ---- 테마 세트(2차 시트) ---- 좌표는 round2 시트의 긴 변 2000 기준. cover: 테마 목록의 대표 그림
+  Object.assign(root.Core.SETS, { gym: { name: '체력 단련장', cover: 'punchbag' }, rain: { name: '빗물 놀이터', cover: 'bathtub' }, tea: { name: '차 모임', cover: 'teatable' }, workshop: { name: '공방', cover: 'pcdesk' }, rooftop: { name: '옥상 해변', cover: 'beachchair' }, recon: { name: '정찰 캠프', cover: 'tent' }, bath: { name: '드럼통 목욕탕', cover: 'drumbath' }, arcade: { name: '고물 오락실', cover: 'arcade' }, log: { name: '통나무 오두막', cover: 'logtable' }, festival: { name: '셸터 축제', cover: 'planktree' } });
+  // surface: 윗면 가운데(시트 좌표). 그 위에 top 물건을 올릴 수 있다
+  const themed = (set) => (id, name, native, w, d, { surface, ...o }) => { pic(id, name, 'theme', native, w, d, { set, ...o }); if (surface) root.Core.CATALOG[id].surface = root.Art.topAt(id, surface); };
+  const near = (x, y, r, color) => ({ glow: { px: [x, y], r, color } });
+
+  const gym = themed('gym');
+  gym('tires', '타이어 더미', 3, 2, 2, { k: 0.66, round: true, job: job('타이어 끌기', null), lines: ['밧줄 단단히 묶고', '운동장 세 바퀴!', '의외로 푹신해'] });
+  gym('pullup', '쇠파이프 철봉', 3, 2, 2, { k: 0.8, job: job('턱걸이', null), lines: ['하나… 두울…', '매달리기라도 해 보자', '손잡이 테이프 감아 뒀어'] });
+  gym('punchbag', '샌드백 틀', 0, 2, 2, { k: 0.8, job: job('샌드백 치기', null), lines: ['원, 투!', '자세 낮추고', '옆구리가 또 터졌네'] });
+  gym('gymmat', '접은 매트', 3, 2, 1, { k: 0.88, job: job('스트레칭', null), lines: ['허리부터 풀자', '펴면 낮잠 자리', '하나 둘, 하나 둘'] });
+  gym('dumbbells', '덤벨과 케틀벨 상자', 3, 1, 1, { k: 0.94, job: job('덤벨 들기', null), lines: ['팔이 후들후들', '이건 언제 이렇게 무거워졌지', '열 번만 더'] });
+
+  const rain = themed('rain');
+  rain('rainbarrel', '빗물받이 통', 3, 2, 2, { k: 0.64, stores: 'water', job: job('빗물 받기', 'water', { gain: { water: 1 } }), lines: ['꽤 모였는데?', '수도꼭지 꼭 잠그기', '비야, 또 와라'] });
+  rain('bathtub', '함석 목욕통', 0, 2, 2, { k: 0.96, round: true, job: job('물놀이 준비', 'cup'), lines: ['발만 담가 볼까', '물장구 금지!', '여름 같다'] });
+  rain('tubes', '튜브 더미', 3, 2, 2, { k: 0.72, round: true, lines: ['바람 빠진 건 없네', '빨간 튜브 찜', '바다에 가고 싶다'] });
+  rain('sunbed', '파라솔과 선베드', 3, 2, 3, { k: 0.72, soft: true, sit: [[[690, 1262], 2.6]], lines: ['그늘이 딱 좋아', '여기가 휴양지지', '오 분만 눈 감을게'] });
+  rain('purifier', '정수 장치', 3, 2, 2, { k: 0.74, use: 0.3, stores: 'water', screen: [[[1480, 1300], [1528, 1283], [1546, 1330], [1500, 1372], [1474, 1352]], [[1206, 1000], [1228, 990], [1246, 1004], [1242, 1030], [1222, 1036], [1206, 1022]]], job: job('물 거르기', 'water', { gain: { water: 1 } }), lines: ['자갈, 숯, 모래 순서', '펌프 소리 좋다', '맑아졌다!'] });
+
+  const tea = themed('tea');
+  tea('teatable', '레이스 둥근 탁자', 3, 2, 2, { k: 0.7, round: true, table: true, surface: [398, 335], job: job('식탁보 펴기', null), lines: ['레이스가 아직 하얘', '오늘은 우아하게', '흘리지 않기'] });
+  tea('teapot', '찻주전자 쟁반', 3, 1, 1, { k: 0.54, top: true, job: job('차 따르기', 'cup'), lines: ['이 빠진 잔이 내 거', '향이 좋다', '한 잔 더?'] });
+  tea('cookies', '3단 쿠키 접시', 3, 1, 1, { k: 0.42, top: true, round: true, job: job('쿠키 고르기', null), lines: ['맨 위 칸은 아껴 둬', '하나만… 하나만 더', '딸기 타르트다!'] });
+  tea('wicker', '등나무 의자', 3, 1, 1, { k: 0.82, sit: [[[775, 1075], 1.1]], front: [[[500, 960], [545, 995], [610, 1025], [668, 1062], [700, 1105], [714, 1180], [714, 1395], [500, 1395]]], lines: ['등이 편해', '삐걱 소리도 좋네'] });
+  tea('wildflower', '들꽃 유리병', 3, 1, 1, { k: 0.38, top: true, round: true, job: job('물 갈아 주기', 'water'), lines: ['옥상 틈에서 꺾어 왔어', '아직 향이 나', '꽃 이름 아는 사람?'] });
+
+  const shop = themed('workshop');
+  shop('pcdesk', '두 화면 컴퓨터 책상', 3, 2, 1, { k: 0.98, use: 0.6, screen: [[[334, 338], [422, 308], [432, 402], [344, 428]], [[458, 274], [614, 252], [614, 360], [458, 388]], [[207, 388], [240, 366], [260, 372], [256, 392], [214, 407]]], ...near(470, 350, 62, '#6fd8d0'), job: job('신호 분석', 'list'), lines: ['화면이 둘이면 두 배로 빨라', '어… 다시 켜졌다', '글자가 비처럼 내려와'] });
+  shop('solder', '납땜 작업대', 0, 2, 1, { job: job('납땜', 'hammer', { cost: { parts: 1 } }), lines: ['연기 조심', '이 선이 저 선인가?', '불 들어왔다!'] });
+  shop('server', '서버 랙', 0, 1, 1, { k: 0.76, use: 0.5, screen: [[[1546, 250], [1698, 326], [1698, 828], [1546, 750]]], ...near(1650, 600, 46, '#8fe07a'), job: job('서버 점검', 'list'), lines: ['깜빡이면 살아 있는 거야', '선은 건드리지 마', '따뜻해서 좋다'] });
+  shop('officechair', '낡은 사무용 의자', 3, 1, 1, { k: 0.72, sit: [[[748, 1120], 1.1]], front: [[[600, 1035], [645, 1035], [712, 1072], [706, 1100], [668, 1108], [660, 1185], [622, 1175], [628, 1092], [600, 1062]]], lines: ['빙글빙글', '바퀴 하나가 말을 안 들어'] });
+  shop('energybox', '에너지 음료 상자', 3, 1, 1, { k: 0.72, job: job('한 캔 고르기', 'cup'), lines: ['밤샘용이야', '파란 맛은 무슨 맛?', '하루에 하나만'] });
+
+  const roof = themed('rooftop');
+  roof('beachchair', '줄무늬 비치체어', 3, 1, 2, { k: 0.72, soft: true, sit: [[[425, 505], 1.75]], lines: ['파도 소리가 들리는 것 같아', '선글라스 어디 있더라', '여름 방학이다'] });
+  roof('sandbox', '모래 상자', 3, 2, 2, { k: 0.98, job: job('모래성 쌓기', null), lines: ['성벽부터 튼튼하게', '삽은 하나뿐이야', '해자도 파자'] });
+  roof('palm', '통 야자 화분', 3, 2, 2, { k: 0.68, dy: -16, round: true, job: job('야자수 물 주기', 'water'), lines: ['코코넛은 아직이야', '키가 또 컸네', '섬에 온 기분'] });
+  roof('surfboard', '서핑보드 거치대', 3, 2, 1, { k: 0.64, job: job('왁스칠', 'hammer'), lines: ['파도만 있으면 되는데', '긁힌 자국은 훈장이지', '균형 잡기 연습!'] });
+  roof('grill', '바비큐 그릴', 3, 1, 1, { k: 0.74, round: true, ...near(1345, 1030, 62, '#ff8a3c'), job: job('굽기', 'ladle', { cost: { food: 1 }, meal: true }), lines: ['뒤집을 때가 됐어', '통조림도 구우면 달라', '냄새 좋다!'] });
+
+  const recon = themed('recon');
+  recon('tent', '위장 텐트', 3, 3, 3, { k: 0.9, job: job('텐트 정리', null), lines: ['안쪽이 아늑해', '말뚝이 헐거워졌네', '오늘은 여기서 잘까'] });
+  recon('fieldradio', '야전 무전기', 3, 1, 1, { k: 0.8, use: 0.2, screen: [[[1038, 472], [1113, 452], [1113, 484], [1038, 504]], [[1126, 436], [1182, 420], [1182, 476], [1126, 492]]], ...near(1130, 462, 28, '#ffe08a'), job: job('무전 듣기', 'list'), lines: ['잡음 속에 노래가 섞였어', '여기는 달그락, 이상', '주파수 고정!'] });
+  recon('maptable', '야전 지도 탁자', 0, 2, 1, { ...near(1720, 345, 48, '#ffd27a'), job: job('경로 짜기', 'list'), lines: ['강을 따라 돌아가자', '여기 표시한 거 누구야?', '해 지기 전엔 돌아오기'] });
+  recon('ammobox', '탄약 상자 더미', 3, 2, 2, { k: 0.76, stores: 'parts', job: job('상자 정리', 'list'), lines: ['맨 위는 통조림이잖아', '걸쇠가 뻑뻑해', '나무 상자는 가벼워'] });
+  recon('binocular', '쌍안경 삼각대', 3, 1, 1, { k: 0.8, round: true, job: job('망보기', 'guard'), lines: ['저 멀리 불빛이…', '새 떼였네', '북쪽 이상 없음'] });
+
+  const bath = themed('bath');
+  bath('drumbath', '드럼통 욕조', 3, 2, 2, { k: 0.72, round: true, job: job('목욕물 데우기', 'cup', { cost: { water: 1 } }), lines: ['김이 모락모락', '온도 딱 좋다', '순서대로 들어가기!'] });
+  bath('washtub', '나무 대야와 의자', 3, 1, 2, { k: 0.86, job: job('물 끼얹기', 'cup'), lines: ['앗 차가워', '바가지 어디 갔나 했네', '등 밀어 줄까'] });
+  bath('firewood', '장작 더미', 0, 2, 1, { k: 0.84, job: job('장작 고르기', 'hammer'), lines: ['잘 말랐다', '겨울까지 버티겠지', '벌레는 털고 가져가'] });
+  bath('clothscreen', '천 가림막', 3, 2, 1, { k: 0.9, job: job('가림막 꿰매기', null), lines: ['노크는 필수!', '기운 자리가 더 튼튼해', '바람에 펄럭이네'] });
+  bath('towelrack', '수건 걸이', 0, 2, 1, { k: 0.74, job: job('수건 개기', null), lines: ['뽀송뽀송해', '내 수건은 줄무늬', '두 번 접고 한 번 더'] });
+
+  const fun = themed('arcade');
+  fun('arcade', '수리 중 오락기', 3, 2, 2, { k: 0.6, use: 0.5, screen: [[[298, 285], [412, 246], [438, 352], [318, 404]], [[306, 212], [458, 150], [460, 196], [308, 252]]], ...near(368, 328, 58, '#8fe8ff'), job: job('오락기 수리', 'hammer'), lines: ['동전 먹었어!', '이 선만 이으면…', '최고 점수는 내 거야'] });
+  fun('airhockey', '에어하키', 3, 3, 2, { k: 0.8, use: 0.4, screen: [[[866, 332], [956, 291], [964, 302], [876, 344]], [[1086, 442], [1178, 401], [1184, 412], [1094, 456]]], ...near(1022, 380, 60, '#c8a860'), job: job('에어하키', null), lines: ['받아라!', '구석이 약점이지', '7대 6, 역전!'] });
+  fun('punch', '펀치 기계', 0, 1, 2, { k: 0.66, job: job('펀치 한 방', null), lines: ['얍!', '바늘이 꿈쩍도 안 해', '손목 조심'] });
+  fun('changer', '동전 교환기', 3, 1, 1, { k: 0.84, job: job('동전 바꾸기', 'list'), lines: ['짤랑짤랑', '지폐는 이제 종이지', '동전은 게임할 때만 써'] });
+  fun('neon', '네온 간판 틀', 3, 2, 1, { k: 0.74, use: 0.3, ...near(1310, 1010, 88, '#ff7ac0'), job: job('간판 닦기', 'hammer'), lines: ['지지직… 켜졌다!', '밤에 보면 예뻐', '무슨 가게였을까'],
+    lit: [{ color: '#ff5fae', pts: [[1190, 1216], [1144, 935], [1262, 965], [1309, 853], [1357, 906], [1494, 850], [1461, 1005], [1445, 1003], [1469, 888], [1352, 928], [1318, 880]] }, { color: '#4fd8e8', pts: [[1190, 1216], [1432, 1110], [1436, 1132], [1486, 1056], [1436, 1037], [1424, 1072], [1224, 1160], [1192, 1012], [1120, 1044], [1146, 1072]] }] });
+
+  const log = themed('log');
+  log('logchair', '통나무 의자', 3, 1, 1, { k: 0.74, sit: [[[388, 455], 1.1]], lines: ['나무 냄새 난다', '직접 깎은 거래'] });
+  log('logtable', '통나무 원형 탁자', 3, 2, 2, { k: 0.72, round: true, table: true, surface: [998, 325], job: job('나이테 세기', null), lines: ['백 살은 됐겠다', '껍질이 까끌까끌해', '여기 컵 자국 누구야'] });
+  log('logcabinet', '통나무 수납장', 0, 2, 1, { k: 0.95, surface: [1637, 265], stores: 'food', job: job('수납장 정리', 'list'), lines: ['잼은 안쪽에', '경첩에 기름칠해야지', '비상 간식 발견!'] });
+  log('ironstove', '무쇠 장작 난로', 3, 1, 1, { k: 0.8, ...near(778, 1175, 84, '#ff8a3c'), job: job('불 살피기', 'cup'), lines: ['주전자가 노래하네', '손 녹이고 가', '장작 하나 더'] });
+
+  const party = themed('festival');
+  party('bunting', '깃발 장식 줄', 3, 3, 1, { k: 0.92, job: job('깃발 달기', null), lines: ['오늘은 무슨 날?', '셔츠였던 천이야', '살짝 기울었나?'] });
+  party('cancake', '통조림 케이크', 3, 1, 1, { k: 0.52, top: true, round: true, ...near(1000, 215, 42, '#ffd27a'), job: job('촛불 구경', null), lines: ['소원 빌었어?', '맨 아래는 콩 통조림', '후— 아직 끄지 마!'] });
+  party('gifts', '선물 상자 더미', 3, 1, 1, { k: 0.96, job: job('선물 흔들어 보기', null), lines: ['달그락… 뭘까?', '이름표가 없어', '아직 열면 안 돼'] });
+  party('planktree', '판자 트리', 3, 2, 2, { k: 0.62, dy: -10, round: true, ...near(670, 1080, 105, '#ffc860'), job: job('트리 꾸미기', null), lines: ['별은 내가 달래', '반짝반짝', '판자도 멋지잖아'] });
+  party('photoline', '사진 빨랫줄', 3, 3, 1, { k: 0.92, job: job('사진 보기', null), lines: ['이때 다 같이 웃었지', '한 장 더 찍자', '집게가 모자라'] });
+
   // 벽걸이. 벽면에 그대로 붙인다. [x, 아래 높이, 너비, 높이]
   const hang = (id, name, img, w, [x, z, pw, ph], o = {}) => add(id, { name, group: 'hang', w, wall: true, pic: true, ...o, parts: () => [panel([x, 1, z, x + pw, 1.02, z + ph], (c, W, H) => { if (!o.bare) { c.fillStyle = 'rgba(50,28,30,.2)'; c.fillRect(5, 7, W, H); } root.Art.pic(c, img, 0, 0, W, H); })] });
   hang('boarded', '판자 막은 창문', 'boarded', 2, [0.12, 1.1, 1.76, 1.97]);
   hang('map', '작전 게시판', 'cork', 2, [0.06, 1.3, 1.88, 1.4]);
   hang('clock', '벽시계', 'clock', 1, [0.12, 2, 0.76, 0.76], { bare: true });
+  hang('tapestry', '태피스트리', 'tapestry', 2, [0.4, 1.35, 1.2, 1.7], { bare: true, group: 'theme', set: 'log' });
   hang('bulbs', '전구 줄', 'bulbs', 3, [0, 2.1, 3, 1.62], { bare: true });
 })(globalThis);
