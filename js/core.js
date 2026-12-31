@@ -1,0 +1,226 @@
+// 좌표, 점유, 깊이 정렬, 길찾기, 저장. DOM에 의존하지 않아 Node에서도 테스트한다.
+(function (root) {
+  'use strict';
+  const N = 10;          // 바닥 한 변의 칸 수
+  const HW = 48, HH = 24; // 타일 반폭, 반높이
+  const ZP = 56;         // 높이 1칸의 픽셀
+  const WALL = 3.4;      // 벽 높이(칸)
+
+  // front(앞면)는 로컬 +y. rot은 시계 방향 90도 단위.
+  // 가구 목록은 furniture.js가 register로 채운다.
+  const CATALOG = {};
+  const register = (id, def) => { CATALOG[id] = { w: 1, d: 1, ...def }; };
+
+  // 구역 목록. 3, 4구역은 여기에 항목을 더하고 doors로 이으면 된다.
+  // door: 뒷벽(rot 0은 오른쪽 벽, rot 3은 왼쪽 벽)의 pos 칸. 문 앞 칸은 늘 비워 둔다. to: 'out'은 바깥.
+  const ZONES = [
+    { id: 'living', name: '생활 구역', wall: 'plaster', floor: 'oak', doors: [{ rot: 0, pos: 9, to: 'work' }], layout: [
+      // 뒤쪽(벽): 살림
+      ['fridge', 0, 0, 0], ['kitchen', 1, 0, 0], ['crate', 3, 0, 0], ['planter', 5, 0, 0], ['shower', 7, 0, 0],
+      ['bunk', 0, 1, 3], ['crate', 0, 3, 0], ['crate', 0, 4, 0], ['bunk', 0, 5, 3], ['bookshelf', 0, 8, 3],
+      ['table', 4, 3, 0], ['chair', 4, 2, 0], ['chair', 5, 2, 0], ['chair', 4, 4, 2], ['chair', 5, 4, 2],
+      ['tv', 4, 6, 3], ['sofa', 6, 6, 0], ['sofa', 2, 6, 3], ['armory', 7, 3, 0],
+      // 앞쪽(열린 가장자리): 방어
+      ['sandbag', 2, 9, 0], ['fence', 4, 9, 0], ['barricade', 6, 9, 0], ['tower', 9, 9, 0],
+      ['fence', 9, 2, 3], ['barricade', 9, 4, 3], ['sandbag', 9, 6, 3],
+      ['shelf', 1, -1, 0], ['window', 3, -1, 0], ['window', 5, -1, 0], ['clock', 8, -1, 0], ['window', -1, 3, 3],
+    ] },
+    { id: 'work', name: '작업 구역', wall: 'brick', floor: 'concrete', doors: [{ rot: 3, pos: 9, to: 'living' }, { rot: 0, pos: 9, to: 'out' }], layout: [
+      ['tank', 0, 0, 0], ['toolwall', 1, 0, 0], ['workbench', 3, 0, 0], ['partshelf', 5, 0, 0], ['generator', 7, 0, 0],
+      ['partshelf', 0, 1, 3], ['scrap', 0, 3, 3], ['tank', 0, 5, 0], ['tank', 0, 6, 0],
+      ['workbench', 4, 3, 0], ['stool', 4, 2, 0], ['stool', 5, 4, 2], ['radio', 2, 3, 3], ['scrap', 2, 6, 0], ['armory', 6, 5, 0],
+      ['planter', 7, 2, 3], ['planter', 7, 6, 3], ['gunrack', 4, 7, 0],
+      ['sandbag', 2, 9, 0], ['wire', 4, 9, 0], ['fence', 6, 9, 0], ['tower', 9, 9, 0],
+      ['wire', 9, 2, 3], ['barricade', 9, 4, 3], ['sandbag', 9, 6, 3], ['lookout', 9, 8, 3],
+      ['window', 3, -1, 0], ['clock', 7, -1, 0], ['shelf', -1, 3, 3],
+    ] },
+  ];
+  const doorCell = (d) => (d.rot === 0 ? [d.pos, 0] : [0, d.pos]);
+  const reserved = (zi, x, y) => ZONES[zi].doors.some((d) => { const [a, b] = doorCell(d); return a === x && b === y || (d.rot === 0 ? x === d.pos && y === -1 : x === -1 && y === d.pos); });
+  const WALLS = { plaster: '밝은 회벽', wood: '판자벽', mint: '민트 페인트', brick: '벽돌' };
+  const FLOORS = { oak: '헤링본 마루', plank: '낡은 널마루', lino: '체크 장판', concrete: '콘크리트' };
+  const DIRS = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // rot → 앞 방향
+
+  const project = (x, y, z = 0) => [(x - y) * HW, (x + y) * HH - z * ZP];
+  const unproject = (sx, sy) => [(sx / HW + sy / HH) / 2, (sy / HH - sx / HW) / 2];
+
+  function size(type, rot) {
+    const c = CATALOG[type];
+    return rot % 2 ? [c.d, c.w] : [c.w, c.d];
+  }
+  function rotPoint(x, y, w, d, rot) {
+    switch (rot) {
+      case 1: return [d - y, x];
+      case 2: return [w - x, d - y];
+      case 3: return [y, w - x];
+      default: return [x, y];
+    }
+  }
+  function rotBox(b, w, d, rot) {
+    const p = rotPoint(b[0], b[1], w, d, rot), q = rotPoint(b[3], b[4], w, d, rot);
+    return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), b[2], Math.max(p[0], q[0]), Math.max(p[1], q[1]), b[5]];
+  }
+  function cells(it) {
+    const [w, d] = size(it.type, it.rot), out = [];
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) out.push([it.x + i, it.y + j]);
+    return out;
+  }
+  const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+
+  const key = (x, y) => (y + 1) * (N + 2) + x + 1;
+  function fits(it) {
+    const [w, d] = size(it.type, it.rot);
+    if (!CATALOG[it.type].wall) return inside(it.x, it.y) && inside(it.x + w - 1, it.y + d - 1);
+    return it.rot === 0 ? it.y === -1 && it.x >= 0 && it.x + w <= N : it.rot === 3 && it.x === -1 && it.y >= 0 && it.y + d <= N;
+  }
+
+  function occupancy(items, exceptId) {
+    const m = new Map();
+    for (const it of items) if (it.id !== exceptId) for (const [x, y] of cells(it)) m.set(key(x, y), it);
+    return m;
+  }
+  function canPlace(items, it, zi = 0) {
+    const occ = occupancy(items, it.id);
+    return fits(it) && cells(it).every(([x, y]) => !occ.has(key(x, y)) && !reserved(zi, x, y));
+  }
+  // 제자리 회전이 막히면 한 칸 안에서 밀어 본다. 불가능하면 null.
+  // 벽 소품은 돌리는 대신 맞은편 벽으로 옮긴다.
+  function rotated(items, it, zi) {
+    if (CATALOG[it.type].wall) return wallSpot(items, it, it.rot === 0 ? 3 : 0, Math.max(it.x, it.y), zi);
+    const rot = (it.rot + 1) % 4;
+    for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [1, 0], [0, 1]]) {
+      const next = { ...it, rot, x: it.x + dx, y: it.y + dy };
+      if (canPlace(items, next, zi)) return next;
+    }
+    return null;
+  }
+  const onWall = (it, rot, pos) => ({ ...it, rot, x: rot === 0 ? pos : -1, y: rot === 0 ? -1 : pos });
+  function wallSpot(items, it, rot, pos, zi) {
+    for (let k = 0; k < N; k++) for (const p of [pos - k, pos + k]) {
+      const next = onWall(it, rot, p);
+      if (canPlace(items, next, zi)) return next;
+    }
+    return null;
+  }
+  function findSpot(items, type, zi, near = [N / 2, N / 2]) {
+    if (CATALOG[type].wall) return wallSpot(items, { id: -1, type }, 0, 4, zi) || wallSpot(items, { id: -1, type }, 3, 4, zi);
+    let best = null, bd = Infinity;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const it = { id: -1, type, x, y, rot: 0 };
+      const [w, d] = size(type, 0);
+      const dist = Math.hypot(x + w / 2 - near[0], y + d / 2 - near[1]);
+      if (dist < bd && canPlace(items, it, zi)) { best = it; bd = dist; }
+    }
+    return best;
+  }
+
+  // 화면 광선은 (1,1,k) 방향. 어느 축에서든 A가 끝난 뒤 B가 시작하면 A는 B를 가릴 수 없다.
+  // 양방향 모두 성립하면 화면에서 겹치지 않는 쌍이므로 순서를 정하지 않는다.
+  const E = 1e-6;
+  function behind(a, b) { return a[3] <= b[0] + E || a[4] <= b[1] + E || a[5] <= b[2] + E; }
+  function overlapX(a, b) { return a[0] - a[4] < b[3] - b[1] - E && b[0] - b[4] < a[3] - a[1] - E; }
+
+  function depthSort(list, boxOf = (o) => o.box) {
+    const n = list.length, B = list.map(boxOf);
+    const key = B.map((b) => b[0] + b[3] + b[1] + b[4] + b[2] * 0.01);
+    const out = Array.from({ length: n }, () => []), deg = new Array(n).fill(0);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (!overlapX(B[i], B[j])) continue;
+      const ij = behind(B[i], B[j]), ji = behind(B[j], B[i]);
+      if (ij && !ji) { out[i].push(j); deg[j]++; }
+      else if (ji && !ij) { out[j].push(i); deg[i]++; }
+    }
+    const res = [], done = new Array(n).fill(false);
+    for (let k = 0; k < n; k++) {
+      let pick = -1;
+      for (let i = 0; i < n; i++) if (!done[i] && deg[i] <= 0 && (pick < 0 || key[i] < key[pick])) pick = i;
+      if (pick < 0) for (let i = 0; i < n; i++) if (!done[i] && (pick < 0 || key[i] < key[pick])) pick = i;
+      done[pick] = true;
+      res.push(list[pick]);
+      for (const j of out[pick]) deg[j]--;
+    }
+    return res;
+  }
+
+  // 너비 우선 탐색. 시작 칸에서 닿는 모든 칸의 이전 칸을 기록한다.
+  function flood(blocked, sx, sy) {
+    const prev = new Map([[sy * N + sx, -1]]), q = [[sx, sy]];
+    for (let i = 0; i < q.length; i++) {
+      const [x, y] = q[i];
+      for (const [dx, dy] of DIRS) {
+        const a = x + dx, b = y + dy, k = b * N + a;
+        if (!inside(a, b) || prev.has(k) || blocked(a, b)) continue;
+        prev.set(k, y * N + x);
+        q.push([a, b]);
+      }
+    }
+    return { cells: q, has: (x, y) => inside(x, y) && prev.has(y * N + x), to(x, y) {
+      let k = y * N + x;
+      if (!inside(x, y) || !prev.has(k)) return null;
+      const path = [];
+      while (prev.get(k) !== -1) { path.unshift([k % N, Math.floor(k / N)]); k = prev.get(k); }
+      return path;
+    } };
+  }
+
+  function seatsOf(it) {
+    const c = CATALOG[it.type];
+    return (c.seats || []).map(([x, y, z, pose = 'sit'], idx) => {
+      const [a, b] = rotPoint(x, y, c.w, c.d, it.rot);
+      return { item: it, idx, x: it.x + a, y: it.y + b, z, pose, rot: it.rot };
+    });
+  }
+
+  const RES = { food: '식량', water: '물', parts: '부품' };
+  const MAX_STOCK = 20;
+
+  function defaultState() {
+    let id = 0;
+    return { v: 2, stock: { food: 8, water: 8, parts: 5 }, zones: ZONES.map((z) => ({ id: z.id, wall: z.wall, floor: z.floor,
+      items: z.layout.map(([type, x, y, rot]) => ({ id: ++id, type, x, y, rot })) })) };
+  }
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // 저장 데이터가 깨졌거나 겹쳐 있어도 유효한 배치만 살린다. 나중에 생긴 구역은 기본 배치로 채운다.
+  function sanitize(s) {
+    if (!s || typeof s !== 'object' || !Array.isArray(s.zones)) return null;
+    const out = defaultState();
+    let id = 0;
+    for (const k of Object.keys(RES)) { const v = s.stock && s.stock[k]; if (Number.isFinite(v)) out.stock[k] = Math.max(0, Math.min(MAX_STOCK, Math.round(v))); }
+    out.zones = out.zones.map((base, zi) => {
+      const z = s.zones.find((q) => q && q.id === base.id && Array.isArray(q.items));
+      if (!z) return { ...base, items: base.items.map((it) => ({ ...it, id: ++id })) };
+      const r = { id: base.id, wall: has(WALLS, z.wall) ? z.wall : base.wall, floor: has(FLOORS, z.floor) ? z.floor : base.floor, items: [] };
+      for (const q of z.items) {
+        if (!q || !has(CATALOG, q.type) || ![q.x, q.y, q.rot].every(Number.isInteger) || q.rot < 0 || q.rot > 3) continue;
+        const it = { id: ++id, type: q.type, x: q.x, y: q.y, rot: q.rot };
+        if (canPlace(r.items, it, zi)) r.items.push(it);
+      }
+      return r;
+    });
+    return out;
+  }
+
+  const SLOT_COUNT = 6;
+  class Store {
+    // storage: { get(key) → 문자열|null, set(key, 문자열) }. 구현은 platform.js에 있다.
+    constructor(storage) { this.s = storage; }
+    read(k) { try { return JSON.parse(this.s.get(k)); } catch { return null; } }
+    write(k, v) { try { this.s.set(k, JSON.stringify(v)); return true; } catch { return false; } }
+    loadCurrent() { return sanitize(this.read('iso-cafe.current')); }
+    saveCurrent(state) { return this.write('iso-cafe.current', state); }
+    slots() {
+      const raw = this.read('iso-cafe.slots');
+      return Array.from({ length: SLOT_COUNT }, (_, i) => {
+        const r = Array.isArray(raw) ? raw[i] : null, state = r && sanitize(r.state);
+        if (!state) return null;
+        const thumb = typeof r.thumb === 'string' && r.thumb.startsWith('data:image/') ? r.thumb : '';
+        return { state, thumb, at: Number(r.at) || 0 };
+      });
+    }
+    setSlot(i, rec) { const a = this.slots(); a[i] = rec; return this.write('iso-cafe.slots', a); }
+  }
+
+  root.Core = { N, HW, HH, ZP, WALL, CATALOG, register, ZONES, doorCell, reserved, WALLS, FLOORS, RES, MAX_STOCK, DIRS, SLOT_COUNT, project, unproject,
+    size, rotPoint, rotBox, cells, inside, key, onWall, occupancy, canPlace, rotated, findSpot, depthSort, flood, seatsOf, defaultState, sanitize, Store };
+})(globalThis);
