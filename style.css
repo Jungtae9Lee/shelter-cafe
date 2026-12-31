@@ -12,18 +12,15 @@ svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; s
 .top button { min-width:62px; height:58px; padding:6px 8px; display:grid; justify-items:center; align-content:center; gap:2px; font-size:12px; }
 .top button:active, #tools button:active { background:rgba(255,255,255,.18); }
 
-/* 왼쪽 위: 구역, 창고, 주민 */
+/* 왼쪽 위: 구역, 창고 */
 .hud { position:fixed; left:calc(10px + env(safe-area-inset-left)); top:calc(10px + env(safe-area-inset-top)); display:grid; gap:8px; justify-items:start; pointer-events:none; }
 .hud button { pointer-events:auto; }
 .hudrow { display:flex; align-items:center; gap:8px; }
 #zones { display:flex; background:var(--ink); border-radius:16px; padding:4px; }
 #zones button { color:#fff; padding:0 14px; min-height:50px; border-radius:12px; }
 #zones [aria-pressed=true] { background:#ffd15c; color:var(--ink); }
-#stock { display:flex; gap:14px; color:#fff; padding:0 8px; text-shadow:0 1px 3px #2f2a4a; }
+#stock { display:flex; gap:12px; color:#fff; padding:7px 12px; background:rgba(47,42,74,.82); border-radius:14px; }
 #stock div { display:flex; gap:5px; align-items:baseline; } #stock dt { font-size:13px; } #stock dd { font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; }
-#folk { display:grid; gap:2px; justify-items:start; }
-#folk button { display:flex; align-items:center; gap:4px; color:#fff; text-align:left; padding:0 6px 0 0; }
-#folk canvas { width:46px; height:46px; } #folk span { white-space:pre-line; font-size:12.5px; line-height:1.3; text-shadow:0 1px 3px #2f2a4a,0 0 6px #2f2a4a; } #folk span::first-line { font-weight:800; font-size:14px; }
 #slotNote { min-height:48px; display:flex; align-items:center; color:#1f665f; } #slotNote button { font-weight:800; text-decoration:underline; padding:0 12px; }
 
 /* 천막 처마가 달린 재료 선반 */
@@ -52,7 +49,7 @@ svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; s
 
 dialog { margin:auto; width:min(760px,94vw); max-height:90vh; border:0; border-radius:18px; padding:18px; background:var(--paper); color:var(--ink); overflow:auto; }
 dialog::backdrop { background:rgba(34,30,66,.6); }
-dialog header { display:flex; align-items:center; gap:4px; }
+dialog header { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
 dialog h2 { font-size:22px; flex:1; }
 dialog header button { padding:0 14px; border-radius:10px; }
 dialog p { font-weight:500; margin-bottom:12px; max-width:60ch; }
@@ -68,7 +65,7 @@ dialog p { font-weight:500; margin-bottom:12px; max-width:60ch; }
 
 @media (max-width:860px) { .hudrow { flex-direction:column; align-items:flex-start; } }
 @media (max-width:700px) {
-  .top button { min-width:48px; } .top button:first-child { display:none; }
+  .top button { min-width:48px; }
   #zones button { padding:0 10px; }
 }
 @media (max-width:560px) {
@@ -79,3 +76,8 @@ dialog p { font-weight:500; margin-bottom:12px; max-width:60ch; }
   .tabs button { height:48px; min-height:48px; }
   .cards { flex:1; } .cards button { height:106px; } .cards canvas { height:74px; width:80px; }
 }
+
+#loading { position: fixed; inset: 0; margin: 0; display: grid; place-items: center; background: #23275a; color: #fff3dc; font-weight: 700; z-index: 20; }
+#loading[hidden] { display: none; }
+#powerbox[data-level=low] dd { color: #ffc75f; }
+#powerbox[data-level=off] dd { color: #ff9a9a; }

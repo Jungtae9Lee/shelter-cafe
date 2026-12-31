@@ -1,10 +1,10 @@
 // 좌표, 점유, 깊이 정렬, 길찾기, 저장. DOM에 의존하지 않아 Node에서도 테스트한다.
 (function (root) {
   'use strict';
-  const N = 10;          // 바닥 한 변의 칸 수
+  const N = 18;          // 바닥 한 변의 칸 수
   const HW = 48, HH = 24; // 타일 반폭, 반높이
   const ZP = 56;         // 높이 1칸의 픽셀
-  const WALL = 3.4;      // 벽 높이(칸)
+  const WALL = 4;        // 벽 높이(칸)
 
   // front(앞면)는 로컬 +y. rot은 시계 방향 90도 단위.
   // 가구 목록은 furniture.js가 register로 채운다.
@@ -14,31 +14,45 @@
   // 구역 목록. 3, 4구역은 여기에 항목을 더하고 doors로 이으면 된다.
   // door: 뒷벽(rot 0은 오른쪽 벽, rot 3은 왼쪽 벽)의 pos 칸. 문 앞 칸은 늘 비워 둔다. to: 'out'은 바깥.
   const ZONES = [
-    { id: 'living', name: '생활 구역', wall: 'plaster', floor: 'oak', doors: [{ rot: 0, pos: 9, to: 'work' }], layout: [
-      // 뒤쪽(벽): 살림
-      ['fridge', 0, 0, 0], ['kitchen', 1, 0, 0], ['crate', 3, 0, 0], ['planter', 5, 0, 0], ['shower', 7, 0, 0],
-      ['bunk', 0, 1, 3], ['crate', 0, 3, 0], ['crate', 0, 4, 0], ['bunk', 0, 5, 3], ['bookshelf', 0, 8, 3],
-      ['table', 4, 3, 0], ['chair', 4, 2, 0], ['chair', 5, 2, 0], ['chair', 4, 4, 2], ['chair', 5, 4, 2],
-      ['tv', 4, 6, 3], ['sofa', 6, 6, 0], ['sofa', 2, 6, 3], ['armory', 7, 3, 0],
+    { id: 'living', name: '생활 구역', wall: 'cream', floor: 'wood', doors: [{ rot: 0, pos: 15, to: 'work' }], layout: [
+      // 오른쪽 뒷벽: 책, 부엌, 욕실
+      ['bookshelf', 0, 0, 0], ['pantry', 2, 0, 0], ['fridge', 4, 0, 0], ['kitchen', 5, 0, 0], ['coffee', 7, 0, 0], ['bakery', 9, 0, 0], ['cooler', 12, 0, 0], ['shower', 13, 0, 0], ['monstera', 17, 0, 0],
+      // 왼쪽 뒷벽: 침실
+      ['bunk', 0, 1, 3], ['bunk', 0, 4, 3], ['nightstand', 0, 7, 3], ['bunk', 0, 8, 3], ['cot', 0, 11, 3], ['vending', 0, 13, 3], ['stove', 0, 15, 3], ['nightstand', 2, 2, 3],
+      // 식사 자리
+      ['rug', 4, 3, 0], ['diner', 4, 3, 3], ['rug', 8, 3, 0], ['diner', 8, 3, 3], ['crate', 7, 4, 3], ['bottles', 11, 3, 3], ['monstera', 3, 6, 3],
+      // 거실
+      ['rug', 4, 10, 0], ['redsofa', 3, 10, 3], ['sofa', 4, 9, 0], ['stove', 3, 9, 3], ['nightstand', 3, 13, 3], ['tv', 7, 7, 0], ['rug', 7, 10, 0], ['armchair', 7, 10, 3], ['beanbags', 9, 12, 0], ['bookshelf', 10, 9, 3], ['monstera', 6, 9, 3],
+      // 놀이터와 빨래
+      ['laundry', 12, 3, 0], ['claw', 14, 3, 0], ['plushpile', 13, 6, 3], ['beanbags', 10, 6, 0], ['hammock', 12, 10, 0], ['monstera', 15, 10, 3], ['schooldesk', 13, 13, 3], ['chair', 12, 13, 3], ['monstera', 5, 14, 3], ['cushions', 7, 13, 3],
       // 앞쪽(열린 가장자리): 방어
-      ['sandbag', 2, 9, 0], ['fence', 4, 9, 0], ['barricade', 6, 9, 0], ['tower', 9, 9, 0],
-      ['fence', 9, 2, 3], ['barricade', 9, 4, 3], ['sandbag', 9, 6, 3],
-      ['shelf', 1, -1, 0], ['window', 3, -1, 0], ['window', 5, -1, 0], ['clock', 8, -1, 0], ['window', -1, 3, 3],
+      ['tower', 0, 16, 3], ['barricade', 3, 16, 0], ['sandbag', 7, 17, 0], ['barricade', 9, 16, 0], ['fence', 13, 17, 0], ['supplies', 16, 16, 3],
+      ['sandbag', 17, 1, 3], ['fence', 17, 3, 3], ['sandbag', 17, 5, 3], ['wire', 17, 7, 3], ['barricade', 16, 11, 3], ['sandbag', 17, 9, 3],
+      ['bulbs', 1, -1, 0], ['map', 4, -1, 0], ['clock', 6, -1, 0], ['boarded', 7, -1, 0], ['bulbs', 9, -1, 0], ['boarded', 13, -1, 0], ['bulbs', -1, 1, 3], ['boarded', -1, 4, 3], ['bulbs', -1, 6, 3], ['boarded', -1, 10, 3], ['clock', -1, 12, 3], ['bulbs', -1, 14, 3],
     ] },
-    { id: 'work', name: '작업 구역', wall: 'brick', floor: 'concrete', doors: [{ rot: 3, pos: 9, to: 'living' }, { rot: 0, pos: 9, to: 'out' }], layout: [
-      ['tank', 0, 0, 0], ['toolwall', 1, 0, 0], ['workbench', 3, 0, 0], ['partshelf', 5, 0, 0], ['generator', 7, 0, 0],
-      ['partshelf', 0, 1, 3], ['scrap', 0, 3, 3], ['tank', 0, 5, 0], ['tank', 0, 6, 0],
-      ['workbench', 4, 3, 0], ['stool', 4, 2, 0], ['stool', 5, 4, 2], ['radio', 2, 3, 3], ['scrap', 2, 6, 0], ['armory', 6, 5, 0],
-      ['planter', 7, 2, 3], ['planter', 7, 6, 3], ['gunrack', 4, 7, 0],
-      ['sandbag', 2, 9, 0], ['wire', 4, 9, 0], ['fence', 6, 9, 0], ['tower', 9, 9, 0],
-      ['wire', 9, 2, 3], ['barricade', 9, 4, 3], ['sandbag', 9, 6, 3], ['lookout', 9, 8, 3],
-      ['window', 3, -1, 0], ['clock', 7, -1, 0], ['shelf', -1, 3, 3],
+    { id: 'work', name: '작업 구역', wall: 'cement', floor: 'cement', doors: [{ rot: 3, pos: 15, to: 'living' }, { rot: 0, pos: 15, to: 'out' }], layout: [
+      // 오른쪽 뒷벽: 공방
+      ['tank', 0, 0, 3], ['partshelf', 1, 0, 0], ['workbench', 3, 0, 0], ['workbench', 5, 0, 0], ['locker', 7, 0, 0], ['battery', 9, 0, 0], ['battery', 11, 0, 0], ['generator', 13, 0, 0], ['crate', 17, 0, 3],
+      // 왼쪽 뒷벽: 무기고
+      ['tank', 0, 1, 3], ['partshelf', 0, 2, 3], ['radio', 0, 4, 3], ['gunrack', 0, 6, 3], ['gunrack', 0, 8, 3], ['supplies', 0, 10, 3], ['crate', 0, 12, 3], ['stove', 0, 13, 3],
+      // 발전 구역
+      ['bikegen', 3, 3, 3], ['wind', 6, 3, 3], ['solar', 9, 3, 0], ['bikegen', 3, 6, 3],
+      // 가운데 작업장
+      ['scrap', 6, 6, 0], ['workbench', 6, 9, 0], ['barrow', 9, 7, 3], ['crate', 8, 9, 3],
+      // 작전실
+      ['rug', 3, 11, 0], ['blackboard', 3, 10, 0], ['desk', 2, 11, 3], ['laptop', 5, 12, 3], ['podium', 2, 13, 3], ['schooldesk', 6, 12, 3], ['chair', 3, 13, 3], ['cot', 8, 12, 3], ['bottles', 8, 14, 3],
+      // 텃밭
+      ['planter', 13, 3, 3], ['planter', 11, 6, 3], ['planter', 14, 6, 3], ['planter', 11, 9, 3], ['planter', 14, 9, 3], ['tank', 12, 5, 3], ['monstera', 13, 11, 3], ['bicycle', 11, 13, 0],
+      // 앞쪽: 방어선
+      ['tower', 0, 16, 3], ['barricade', 2, 16, 0], ['wire', 6, 17, 0], ['sandbag', 8, 17, 0], ['barricade', 10, 16, 0], ['wire', 14, 17, 0],
+      ['sandbag', 17, 2, 3], ['wire', 17, 4, 3], ['fence', 17, 6, 3], ['barricade', 16, 11, 3], ['sandbag', 17, 8, 3], ['supplies', 16, 16, 3],
+      ['map', 1, -1, 0], ['map', 4, -1, 0], ['boarded', 7, -1, 0], ['bulbs', 9, -1, 0], ['clock', 13, -1, 0], ['boarded', -1, 2, 3], ['bulbs', -1, 4, 3], ['map', -1, 8, 3], ['boarded', -1, 11, 3],
     ] },
   ];
   const doorCell = (d) => (d.rot === 0 ? [d.pos, 0] : [0, d.pos]);
   const reserved = (zi, x, y) => ZONES[zi].doors.some((d) => { const [a, b] = doorCell(d); return a === x && b === y || (d.rot === 0 ? x === d.pos && y === -1 : x === -1 && y === d.pos); });
-  const WALLS = { plaster: '밝은 회벽', wood: '판자벽', mint: '민트 페인트', brick: '벽돌' };
-  const FLOORS = { oak: '헤링본 마루', plank: '낡은 널마루', lino: '체크 장판', concrete: '콘크리트' };
+  const WALLS = { cream: '크림 페인트', cement: '콘크리트 벽', board: '보강 판자벽', plaster: '밝은 회벽', wood: '판자벽', mint: '민트 페인트', brick: '벽돌' };
+  const FLOORS = { wood: '나무 마루', cement: '콘크리트 판', tile: '낡은 타일', oak: '헤링본 마루', plank: '낡은 널마루', lino: '체크 장판', concrete: '거친 콘크리트' };
   const DIRS = [[0, 1], [-1, 0], [0, -1], [1, 0]]; // rot → 앞 방향
 
   const project = (x, y, z = 0) => [(x - y) * HW, (x + y) * HH - z * ZP];
@@ -74,20 +88,21 @@
     return it.rot === 0 ? it.y === -1 && it.x >= 0 && it.x + w <= N : it.rot === 3 && it.x === -1 && it.y >= 0 && it.y + d <= N;
   }
 
-  function occupancy(items, exceptId) {
+  // 러그(flat)는 가구 아래에 깔리므로 자기들끼리만 겹침을 따진다.
+  function occupancy(items, exceptId, flat = false) {
     const m = new Map();
-    for (const it of items) if (it.id !== exceptId) for (const [x, y] of cells(it)) m.set(key(x, y), it);
+    for (const it of items) if (it.id !== exceptId && !!CATALOG[it.type].flat === flat) for (const [x, y] of cells(it)) m.set(key(x, y), it);
     return m;
   }
   function canPlace(items, it, zi = 0) {
-    const occ = occupancy(items, it.id);
-    return fits(it) && cells(it).every(([x, y]) => !occ.has(key(x, y)) && !reserved(zi, x, y));
+    const occ = occupancy(items, it.id, !!CATALOG[it.type].flat);
+    return fits(it) && cells(it).every(([x, y]) => !occ.has(key(x, y)) && (CATALOG[it.type].flat || !reserved(zi, x, y)));
   }
   // 제자리 회전이 막히면 한 칸 안에서 밀어 본다. 불가능하면 null.
   // 벽 소품은 돌리는 대신 맞은편 벽으로 옮긴다.
   function rotated(items, it, zi) {
     if (CATALOG[it.type].wall) return wallSpot(items, it, it.rot === 0 ? 3 : 0, Math.max(it.x, it.y), zi);
-    const rot = (it.rot + 1) % 4;
+    const rot = CATALOG[it.type].mirror ? 3 - it.rot : (it.rot + 1) % 4; // 그림 가구는 좌우 반전 두 방향
     for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [1, 0], [0, 1]]) {
       const next = { ...it, rot, x: it.x + dx, y: it.y + dy };
       if (canPlace(items, next, zi)) return next;
@@ -163,11 +178,12 @@
     } };
   }
 
+  // 그림 가구의 자리는 [x, y, z, 자세, 방향]이며 원래 방향 기준. 뒤집으면 x와 y, 방향 0과 3이 바뀐다.
   function seatsOf(it) {
     const c = CATALOG[it.type];
-    return (c.seats || []).map(([x, y, z, pose = 'sit'], idx) => {
-      const [a, b] = rotPoint(x, y, c.w, c.d, it.rot);
-      return { item: it, idx, x: it.x + a, y: it.y + b, z, pose, rot: it.rot };
+    return (c.seats || []).map(([x, y, z, pose = 'sit', dir], idx) => {
+      const same = it.rot === c.native, [a, b] = c.mirror ? (same ? [x, y] : [y, x]) : rotPoint(x, y, c.w, c.d, it.rot);
+      return { item: it, idx, x: it.x + a, y: it.y + b, z, pose, rot: c.mirror ? (same ? dir : 3 - dir) : it.rot };
     });
   }
 
@@ -176,28 +192,46 @@
 
   function defaultState() {
     let id = 0;
-    return { v: 2, stock: { food: 8, water: 8, parts: 5 }, zones: ZONES.map((z) => ({ id: z.id, wall: z.wall, floor: z.floor,
+    return { v: 3, stock: { food: 8, water: 8, parts: 5 }, power: 70, zones: ZONES.map((z) => ({ id: z.id, wall: z.wall, floor: z.floor,
       items: z.layout.map(([type, x, y, rot]) => ({ id: ++id, type, x, y, rot })) })) };
   }
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
+  // 10x10칸이던 버전(v2 이하)의 기본 배치. 손대지 않았으면 새 기본 배치로 바꾸고, 직접 꾸민 구역은 옮겨 온다.
+  const OLD_N = 10, OLD_DEFAULTS = { living: [2671061024, 1932971398], work: [4027529082, 3475291255] };
+  function signature(z) { const t = z.items.map((i) => i && [i.type, i.x, i.y, i.rot].join()).sort().join('|'); let k = 5381; for (let i = 0; i < t.length; i++) k = (k * 33 + t.charCodeAt(i)) >>> 0; return k; }
+  // 예전 방 안에 있던 가구만 받는다. 앞쪽 가장자리의 방어 가구는 새 가장자리로 밀어낸다.
+  function widen(it) {
+    const [w, d] = size(it.type, it.rot), edge = OLD_N - 1, wall = CATALOG[it.type].wall;
+    if (wall ? Math.max(it.x, it.y) > edge : it.x < 0 || it.y < 0 || it.x > edge || it.y > edge) return false;
+    if (CATALOG[it.type].group === 'guard' && !wall) { if (it.y === edge) it.y = N - d; if (it.x === edge) it.x = N - w; }
+    return true;
+  }
+
   // 저장 데이터가 깨졌거나 겹쳐 있어도 유효한 배치만 살린다. 나중에 생긴 구역은 기본 배치로 채운다.
   function sanitize(s) {
     if (!s || typeof s !== 'object' || !Array.isArray(s.zones)) return null;
-    const out = defaultState();
+    const out = defaultState(), old = s.v !== 3;
     let id = 0;
     for (const k of Object.keys(RES)) { const v = s.stock && s.stock[k]; if (Number.isFinite(v)) out.stock[k] = Math.max(0, Math.min(MAX_STOCK, Math.round(v))); }
+    if (Number.isFinite(s.power)) out.power = Math.max(0, Math.min(100, s.power));
     out.zones = out.zones.map((base, zi) => {
       const z = s.zones.find((q) => q && q.id === base.id && Array.isArray(q.items));
-      if (!z) return { ...base, items: base.items.map((it) => ({ ...it, id: ++id })) };
+      if (!z || (old && OLD_DEFAULTS[base.id].includes(signature(z)))) return { ...base, items: base.items.map((it) => ({ ...it, id: ++id })) };
       const r = { id: base.id, wall: has(WALLS, z.wall) ? z.wall : base.wall, floor: has(FLOORS, z.floor) ? z.floor : base.floor, items: [] };
+      const homeless = [];
       for (const q of z.items) {
         if (!q || !has(CATALOG, q.type) || ![q.x, q.y, q.rot].every(Number.isInteger) || q.rot < 0 || q.rot > 3) continue;
-        const it = { id: ++id, type: q.type, x: q.x, y: q.y, rot: q.rot };
-        if (canPlace(r.items, it, zi)) r.items.push(it);
+        const it = { id: ++id, type: q.type, x: q.x, y: q.y, rot: q.rot }, def = CATALOG[q.type];
+        if (def.mirror && (it.rot === 1 || it.rot === 2)) it.rot = it.rot === 2 ? 0 : 3; // 네 방향이던 가구를 같은 칸 모양의 두 방향으로
+        if (old && !widen(it)) continue;
+        if (canPlace(r.items, it, zi)) r.items.push(it); else if (old) homeless.push(it);
       }
+      // 커진 그림과 겹치게 된 가구는 가까운 빈자리로 옮긴다
+      for (const it of homeless) { const spot = findSpot(r.items, it.type, zi, [it.x, it.y]); if (spot) r.items.push({ ...spot, id: it.id }); }
       return r;
     });
+    id = 0; out.zones.forEach((z) => z.items.forEach((it) => { it.id = ++id; }));
     return out;
   }
 

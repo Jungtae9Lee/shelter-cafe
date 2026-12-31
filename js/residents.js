@@ -1,19 +1,20 @@
-// 함께 사는 주민 세 명의 하루: 맡은 일, 식사, 휴식, 구역 이동, 바깥에서 자원 구해 오기.
+// 함께 사는 주민 네 명의 하루: 맡은 일, 식사, 휴식, 구역 이동, 바깥에서 자원 구해 오기.
 (function (root) {
   'use strict';
   const C = root.Core, { N, DIRS, CATALOG, ZONES } = C;
 
-  // 역할은 좋아하는 일에 가중치를 줄 뿐, 서로의 일도 돕는다.
-  // art.js의 LOOKS와 순서가 같다.
+  // 역할은 좋아하는 일에 가중치를 줄 뿐, 서로의 일도 돕는다. people.js의 WHO와 순서가 같다.
   const PEOPLE = [
-    { name: '점장', role: '요리와 살림', likes: { kitchen: 5, crate: 2, fridge: 2, shower: 2, armory: 2, barricade: 2 }, zone: 0, cell: [6, 5], tap: ['다들 밥은 먹었어?', '문단속은 했지?', '오늘도 잘 버텼다'] },
-    { name: '라임', role: '텃밭', likes: { planter: 6, tank: 3, sandbag: 1.5, bookshelf: 2 }, zone: 0, cell: [3, 5], tap: ['으응, 왔어?', '토마토 하나 줄까', '천천히 해도 돼'] },
-    { name: '보리', role: '경비', likes: { tower: 6, lookout: 3, gunrack: 3, workbench: 2, wire: 2 }, zone: 1, cell: [6, 6], tap: ['이상 없어', '…방심은 금물', '뒤는 내가 볼게'] },
+    { likes: { kitchen: 12, coffee: 4, crate: 2, fridge: 2, armory: 2, barricade: 2, blackboard: 3 }, zone: 0, cell: [6, 6], tap: ['다들 밥은 먹었어?', '문단속은 했지?', '오늘도 잘 버텼다'] },
+    { likes: { tower: 6, gunrack: 3, workbench: 4, bikegen: 3, wire: 2, laptop: 3 }, zone: 1, cell: [8, 11], tap: ['이상 없어', '…방심은 금물', '뒤는 내가 볼게'] },
+    { likes: { workbench: 4, generator: 3, wind: 3, tower: 3, bicycle: 3, scrap: 2 }, zone: 1, cell: [9, 5], tap: ['왔어?', '고칠 거 있으면 줘', '조용해서 좋다'] },
+    { likes: { planter: 7, kitchen: 5, tank: 3, bakery: 3, laundry: 3, bookshelf: 2 }, zone: 0, cell: [9, 6], tap: ['으응, 왔어?', '당근 하나 줄까', '천천히 해도 돼'] },
   ];
   const EAT = ['잘 먹겠습니다', '따뜻해', '반 나눠 줄게', '맛있다!', '♥'];
   const REST = ['♪', '밖이 조용하네', '쉬어 가자', '별이 떨어진다'];
   const LIE = ['쿨쿨…', 'z z z', '음냐, 딸기…'];
   const WATCH = ['이상 없음', '저쪽에서 끄응 소리가…', '아무도 못 지나가', '바람 소리였네', '교대는 언제지'];
+  const PEDAL = ['헉… 헉…', '전기야 모여라', '하나, 둘!', '다리가 후들거려'];
   const FOUND = { food: '통조림 찾았다!', water: '깨끗한 물이야', parts: '쓸 만한 부품이야' };
 
   class Residents {
@@ -21,6 +22,8 @@
       this.rng = rng;
       this.stock = stock;
       this.onStock = () => {};
+      this.lowPower = () => false; // power.js가 채운다
+      this.sinceMeal = 40; // 마지막 식사 준비 뒤 흐른 시간(초)
       this.zones = ZONES.map(() => ({ items: [], occ: new Map() }));
       this.list = PEOPLE.map((p, id) => ({ ...p, id, x: p.cell[0] + 0.5, y: p.cell[1] + 0.5, z: 0, dir: 3, mode: 'idle', t: 0.6 + id,
         path: [], task: null, at: null, seat: null, emote: null, act: null, carry: null, doing: '둘러보기', phase: id * 1.7, wait: 0, tired: 0, hungry: false }));
@@ -59,7 +62,7 @@
           g.path = p && !this.solid(zi, ...p) ? [p] : [g.cell]; g.task = null;
         }
       }
-      if (added && !CATALOG[added.type].wall) {
+      if (added && !CATALOG[added.type].wall && !CATALOG[added.type].flat) {
         const g = this.list.filter((o) => o.zone === zi && !o.carry && (o.mode === 'idle' || o.mode === 'walk'))
           .sort((a, b) => Math.hypot(a.x - added.x, a.y - added.y) - Math.hypot(b.x - added.x, b.y - added.y))[0];
         if (g) { this.say(g, '새 가구다!', 1.6); g.want = added.id; if (g.mode === 'idle') g.t = 0.8; }
@@ -77,6 +80,8 @@
       this.say(g, '앗', 1.2);
       this.hop(g, c[0] + 0.5, c[1] + 0.5, 0, c, null);
     }
+    // 문 앞에 누가 서 있으면 그 옆 빈칸. 문 양쪽에서 서로 기다리다 멈추지 않게 한다
+    beside(g, zi, cell) { return C.flood((x, y) => this.solid(zi, x, y), ...cell).cells.slice(0, 12).find(([x, y]) => !this.taken(g, zi, x, y)) || null; }
     appear(g, zi, cell) { g.zone = zi; g.cell = cell; g.x = cell[0] + 0.5; g.y = cell[1] + 0.5; g.z = 0; g.mode = 'idle'; g.t = 0.3; g.path = []; }
     hop(g, x, y, z, cell, seat) {
       g.mode = 'hop'; g.act = null; g.hopFrom = [g.x, g.y, g.z]; g.hopTo = [x, y, z]; g.k = 0;
@@ -86,7 +91,11 @@
     accessCells(zi, s) {
       const cx = Math.floor(s.x), cy = Math.floor(s.y);
       // 등받이 쪽(rot+2)으로는 드나들지 않는다. 감시대는 어느 쪽으로든 오른다.
-      return (s.pose === 'guard' ? [0, 1, 2, 3] : [0, 1, 3]).map((k) => DIRS[(s.rot + k) % 4]).map(([dx, dy]) => [cx + dx, cy + dy]).filter(([x, y]) => C.inside(x, y) && !this.solid(zi, x, y));
+      const c = CATALOG[s.item.type];
+      return (s.pose === 'guard' || (c.mirror && c.w * c.d > 2) ? [0, 1, 2, 3] : [0, 1, 3]).map((k) => DIRS[(s.rot + k) % 4]).flatMap(([dx, dy]) => { // 넓은 가구는 가장자리를 벗어날 때까지 나아간다
+        for (let k = 1; k <= 3; k++) { const x = cx + dx * k, y = cy + dy * k; if (!C.inside(x, y)) return []; if (!this.solid(zi, x, y)) return [[x, y]]; const o = this.zones[zi].occ.get(C.key(x, y)); if (o.id !== s.item.id) return []; }
+        return [];
+      });
     }
 
     // 다른 구역이면 그쪽으로 이어지는 첫 문을 찾는다. 구역이 늘어도 그대로 쓴다.
@@ -125,10 +134,12 @@
       const seats = [], jobs = [];
       this.zones.forEach((z, zone) => z.items.forEach((it) => {
         const def = CATALOG[it.type], here = zone === g.zone ? 1 : 0.45;
-        if (def.wall) return;
-        C.seatsOf(it).forEach((s) => { if (this.seatTaken(g, it.id, s.idx)) return; if (s.pose === 'guard') jobs.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.likes[it.type] || 0.7), doing: '경비 서기' }); else seats.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.hungry && this.tableAhead(zone, s) ? 30 : 1), doing: g.hungry ? '식사' : '휴식' }); });
+        if (def.wall || def.flat) return;
+        C.seatsOf(it).forEach((s) => { if (this.seatTaken(g, it.id, s.idx)) return; if (s.pose === 'lie' && !g.id) return; // 주인공은 자는 그림이 없다
+          if (s.pose === 'guard') jobs.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.likes[it.type] || 0.7), doing: '경비 서기' });
+          else if (s.pose === 'pedal') jobs.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: this.lowPower() ? 25 : g.likes[it.type] || 1, doing: '페달 밟기' }); else seats.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.hungry && this.tableAhead(zone, s) ? 30 : 1), doing: g.hungry ? '식사' : '휴식' }); });
         const short = def.job && Object.entries(def.job.cost || {}).some(([k, v]) => this.stock[k] < v);
-        if (!short && !(def.seats && def.seats[0][3] === 'guard')) jobs.push({ kind: 'visit', zone, id: it.id, w: here * (g.likes[it.type] || (def.job ? 1 : 0.4)), doing: def.job ? def.job.name : '둘러보기' });
+        if (!short && !(def.seats && ['guard', 'pedal'].includes(def.seats[0][3]))) jobs.push({ kind: 'visit', zone, id: it.id, w: here * (g.likes[it.type] || (def.job ? 1 : 0.4)), doing: def.job ? def.job.name : '둘러보기' });
       }));
       return { seats, jobs };
     }
@@ -155,6 +166,8 @@
       const { seats, jobs } = this.tasks(g), low = Math.min(...Object.values(this.stock)) < 6;
       const away = this.list.some((o) => o !== g && (o.mode === 'out' || (o.task && o.task.zone === 'out')));
       if (!g.hungry && !away && this.rng() < (low ? 0.4 : 0.12) && this.go(g, { kind: 'out', zone: 'out', doing: '밖에 나갈 채비' })) return;
+      // 끼니때가 되면 한 명이 요리하러 간다
+      if (this.sinceMeal > 100 && !this.list.some((o) => o !== g && (o.doing === '요리')) && this.tryAll(g, jobs.filter((t) => CATALOG[this.find(t.id).it.type].job?.meal))) return;
       if ((g.hungry || g.tired >= 3 || this.rng() < 0.28) && this.tryAll(g, seats)) return;
       if (this.tryAll(g, jobs)) return;
       this.go(g, { kind: 'stroll', zone: g.zone, doing: '산책' });
@@ -170,8 +183,8 @@
           g.mode = 'out'; g.t = 12 + this.rng() * 10; g.task = null; g.doing = '바깥에서 자원 찾기'; g.exit = { zone: g.zone, cell: at.cell }; g.emote = null;
           return;
         }
-        const zi = ZONES.findIndex((z) => z.id === at.door.to), back = ZONES[zi].doors.find((d) => d.to === ZONES[g.zone].id), c = C.doorCell(back);
-        if (this.taken(g, zi, ...c)) { g.t = 0.8; g.retry = task; return; }
+        const zi = ZONES.findIndex((z) => z.id === at.door.to), back = ZONES[zi].doors.find((d) => d.to === ZONES[g.zone].id), c = this.beside(g, zi, C.doorCell(back));
+        if (!c) { g.t = 0.8; g.retry = task; return; }
         this.appear(g, zi, c); g.dir = back.rot;
         g.t = 0.15; g.retry = task;
         return;
@@ -192,12 +205,14 @@
       if (job && (job.cost || job.gain || job.meal)) g.finish = { job, id: task.id };
     }
     tableAhead(zi, s) {
+      if (CATALOG[s.item.type].table) return true;
       const [dx, dy] = DIRS[s.rot], it = this.zones[zi].occ.get(C.key(Math.floor(s.x) + dx, Math.floor(s.y) + dy));
       return !!it && !!CATALOG[it.type].table;
     }
     poke(g) { this.say(g, this.pick(g.tap), 2.2); g.joy = 0.6; }
 
     update(dt) {
+      this.sinceMeal += dt;
       for (const g of this.list) {
         if (g.emote) { g.emote.age += dt; if (g.emote.age > g.emote.t) g.emote = null; }
         if (g.joy > 0) g.joy -= dt;
@@ -218,7 +233,7 @@
         if (ok) {
           const d = { ...(job.gain || {}) }; for (const [k, v] of Object.entries(cost)) d[k] = (d[k] || 0) - v;
           this.change(d, g);
-          if (job.meal) { this.say(g, '밥 다 됐어!'); this.list.forEach((o) => { o.hungry = true; }); }
+          if (job.meal) { this.sinceMeal = 0; this.say(g, '밥 다 됐어!'); this.list.forEach((o) => { o.hungry = true; }); }
           g.act = null; g.t = 1.6; return;
         }
       }
@@ -228,8 +243,8 @@
     }
     outside(g, dt) {
       if ((g.t -= dt) > 0) return;
-      const { zone, cell } = g.exit;
-      if (this.taken(g, zone, ...cell)) return;
+      const { zone } = g.exit, cell = this.beside(g, zone, g.exit.cell);
+      if (!cell) return;
       const need = Object.keys(this.stock).sort((a, b) => this.stock[a] - this.stock[b]);
       const res = this.rng() < 0.7 ? need[0] : this.pick(need);
       this.appear(g, zone, cell); g.dir = 0; g.t = 1.1;
@@ -244,13 +259,14 @@
       g.z = b[2]; g.fromSeat = null;
       if (!g.seat) { g.mode = 'idle'; g.t = 0.5 + this.rng(); return; }
       g.mode = 'sit'; g.t = 9 + this.rng() * 7; g.talk = 1.2; g.tired = 0;
-      g.act = g.seat.pose === 'guard' ? 'guard' : null;
-      g.doing = g.act ? '경비 서기' : g.seat.pose === 'lie' ? '낮잠' : g.hungry && this.tableAhead(g.zone, g.seat) ? '식사' : '휴식';
+      const soft = CATALOG[g.seat.item.type].soft, r = this.rng();
+      g.act = g.seat.pose === 'guard' || g.seat.pose === 'pedal' ? g.seat.pose : g.seat.pose === 'lie' ? null : this.tableAhead(g.zone, g.seat) ? 'eat' : soft ? (r < 0.45 ? 'lounge' : r < 0.8 ? 'laptop' : null) : null;
+      g.doing = g.act === 'guard' ? '경비 서기' : g.act === 'pedal' ? '페달 밟기' : g.seat.pose === 'lie' ? '낮잠' : g.hungry && this.tableAhead(g.zone, g.seat) ? '식사' : '휴식';
       if (g.doing === '식사') g.hungry = false;
     }
     sitting(g, dt) {
       g.t -= dt;
-      if ((g.talk -= dt) <= 0) { this.say(g, this.pick(g.seat.pose === 'guard' ? WATCH : g.seat.pose === 'lie' ? LIE : this.tableAhead(g.zone, g.seat) ? EAT : REST)); g.talk = 4 + this.rng() * 3; }
+      if ((g.talk -= dt) <= 0) { this.say(g, this.pick(g.seat.pose === 'pedal' ? PEDAL : g.seat.pose === 'guard' ? WATCH : g.seat.pose === 'lie' ? LIE : this.tableAhead(g.zone, g.seat) ? EAT : REST)); g.talk = 4 + this.rng() * 3; }
       if (g.t > 0) return;
       const out = this.accessCells(g.zone, g.seat).filter(([x, y]) => !this.taken(g, g.zone, x, y));
       if (!out.length) { g.t = 2; return; }
@@ -267,7 +283,7 @@
       }
       g.wait = 0;
       g.cell = next; // 들어서는 순간 칸을 예약한다
-      const dx = nx + 0.5 - g.x, dy = ny + 0.5 - g.y, d = Math.hypot(dx, dy), step = 1.5 * dt;
+      const dx = nx + 0.5 - g.x, dy = ny + 0.5 - g.y, d = Math.hypot(dx, dy), step = 1.9 * dt;
       if (d > 0.01) g.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 3 : 1) : (dy > 0 ? 0 : 2);
       if (d <= step) { g.x = nx + 0.5; g.y = ny + 0.5; g.path.shift(); if (!g.path.length) this.arrive(g); }
       else { g.x += dx / d * step; g.y += dy / d * step; }

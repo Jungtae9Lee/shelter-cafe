@@ -2,158 +2,32 @@
 //   name, group(living|work|guard|hang), w×d(칸, 앞면은 +y), wall(벽 소품)
 //   seats: [x, y, 높이, 'sit'|'lie'|'guard'], table(식탁), lines(주민 대사)
 //   job: { name, act(손에 드는 소품), cost, gain, meal }, stores(자원 보관), level(자원량에 따라 그림이 바뀜)
+//   flat(러그처럼 가구 아래 깔림), glow: { at: [x, y, z], r, color } 불빛
 //   parts(): 로컬 칸 좌표의 도형 목록. box/cyl/art는 art.js의 kit 참고. 칸 밖으로 나가면 가림이 틀어진다.
 (function (root) {
   'use strict';
   const add = root.Core.register;
-  const { INK, WOOD, PALE, STEEL, CORAL, TEAL, SUN, env, lite, dark, rand, rr, oval, line, poly, box, cyl, art, legs, grain, patch, leaf, can, cup, panel, rifle, tomato, lettuce, carrotTop } = root.Art.kit;
-
-  add('bunk', { name: '이층 침대', group: 'living', w: 2, seats: [[0.98, 0.5, 1.62, 'lie']], lines: ['위층은 내 자리', '이불 말려야지', '오늘도 무사히'],
-    parts: () => {
-      const f = '#b9794c', q = '#f2856d', slat = (z) => box([0.04, 0.06, z, 1.96, 0.94, z + 0.14], f, { f: { front: grain } });
-      return [
-        ...[[0.02, 0.04], [1.88, 0.04], [0.02, 0.86], [1.88, 0.86]].flatMap(([x, y]) => [box([x, y, 0, x + 0.1, y + 0.1, 0.2], f), box([x, y, 0.36, x + 0.1, y + 0.1, 1.26], f), box([x, y, 1.42, x + 0.1, y + 0.1, 1.95], f)]),
-        slat(0.21), slat(1.27),
-        box([0.14, 0.12, 0.36, 1.86, 0.88, 0.48], '#fff3dc', { r: 2.5 }),
-        box([0.2, 0.24, 0.5, 0.52, 0.76, 0.6], '#ffffff', { r: 3.5 }),
-        box([0.7, 0.12, 0.5, 1.86, 0.9, 0.58], TEAL, { r: 3, f: { front: patch(SUN), top: (c, w, h) => { c.fillStyle = lite(TEAL, 0.5); for (let x = 20; x < w; x += 30) c.fillRect(x, 0, 6, h); } } }),
-        box([0.14, 0.12, 1.42, 1.86, 0.88, 1.54], '#fff3dc', { r: 2.5 }),
-        box([0.2, 0.24, 1.55, 0.52, 0.76, 1.64], '#ffffff', { r: 3.5 }),
-        box([0.7, 0.12, 1.55, 1.86, 0.88, 1.64], q, { r: 3, tag: 'blanket', f: { top: (c, w, h) => { c.fillStyle = '#ffd7a8'; for (let x = 12; x < w; x += 34) for (let y = 10; y < h; y += 34) { c.beginPath(); c.arc(x + 6, y + 6, 6, 0, 7); c.fill(); } } } }),
-        box([0.14, 0.88, 1.7, 1.3, 0.93, 1.78], lite(f, 0.2)),
-        // 사다리
-        box([1.4, 0.95, 0, 1.46, 0.99, 1.85], lite(f, 0.3), { r: 0.8 }), box([1.76, 0.95, 0, 1.82, 0.99, 1.85], lite(f, 0.3), { r: 0.8 }),
-        ...[0.3, 0.65, 1, 1.35].map((z) => box([1.48, 0.95, z, 1.74, 0.98, z + 0.06], lite(f, 0.3), { r: 0.8 })),
-      ];
-    } });
-
-  add('sofa', { name: '기운 소파', group: 'living', w: 2, seats: [[0.6, 0.6, 0.5], [1.4, 0.6, 0.5]], lines: ['기운 데가 또 터졌네', '여기가 제일 폭신해'],
-    parts: () => {
-      const c = '#7a86cc';
-      return [
-        box([0.1, 0.1, 0, 1.9, 0.92, 0.12], dark(WOOD, 0.3)),
-        box([0.1, 0.1, 0.14, 1.9, 0.34, 1.02], c, { r: 5, f: { front: patch(CORAL), back: patch(SUN) } }),
-        box([0.1, 0.38, 0.14, 0.27, 0.9, 0.68], c, { r: 5 }), box([1.73, 0.38, 0.14, 1.9, 0.9, 0.68], c, { r: 5 }),
-        box([0.32, 0.4, 0.14, 0.98, 0.9, 0.48], lite(c, 0.22), { r: 4 }),
-        box([1.03, 0.4, 0.14, 1.68, 0.9, 0.48], '#9aa5e0', { r: 4, f: { front: patch(TEAL) } }),
-      ];
-    } });
+  const { bottle, plush, flower, down, INK, WOOD, PALE, STEEL, CORAL, TEAL, SUN, env, lite, dark, rand, rr, oval, line, poly, box, cyl, art, legs, grain, patch, leaf, can, cup, panel, rifle, tomato, lettuce, carrotTop } = root.Art.kit;
 
   add('table', { name: '나눔 식탁', group: 'living', w: 2, table: true, lines: ['오늘 저녁은 뭘까', '빵은 똑같이 나누기', '식탁 닦아야지'],
-    parts: () => [
-      ...legs(2, 1, 0.6, dark(WOOD, 0.15), 0.14, 0.12),
-      box([0.05, 0.08, 0.6, 1.95, 0.92, 0.7], WOOD, { top: '#dba56c', f: { top: (c, w, h) => {
-        for (let i = 1; i < 4; i++) { c.fillStyle = 'rgba(110,55,50,.22)'; c.fillRect(0, (h * i) / 4, w, 2); }
-        c.fillStyle = '#fff3d6'; c.fillRect(w * 0.36, 0, w * 0.28, h); c.fillStyle = CORAL; c.fillRect(w * 0.38, 0, 4, h); c.fillRect(w * 0.61, 0, 4, h);
-      } } }),
-      art(1, 0.5, 0.7, 0.2, 0.5, (c) => { // 수프 냄비
-        rr(c, -15, -15, 30, 16, [3, 3, 8, 8], CORAL, dark(CORAL, 0.5), 1.4); oval(c, 0, -15, 15, 6, dark(CORAL, 0.3)); oval(c, 0, -15, 12, 4.4, '#ffd48a'); oval(c, -4, -15, 2.5, 1.4, '#f0883e'); oval(c, 5, -14, 2.2, 1.3, '#6fbf5f');
-      }),
-      art(0.36, 0.5, 0.7, 0.15, 0.2, cup('#fff8ea')), art(1.64, 0.4, 0.7, 0.15, 0.2, cup(SUN)),
-      art(1.62, 0.76, 0.7, 0.12, 0.2, (c) => { oval(c, 0, -1, 11, 5, '#fff8ea'); oval(c, 0, -5, 8, 5, '#d58f4c'); line(c, [[-3, -8], [-1, -4]], '#f3cf94', 1.5); line(c, [[2, -8], [4, -4]], '#f3cf94', 1.5); }),
-    ] });
-
-  add('chair', { name: '방석 의자', group: 'living', seats: [[0.5, 0.52, 0.5]], lines: ['방석은 내가 꿰맸어', '삐걱거리네'],
-    parts: () => [
-      ...legs(1, 1, 0.36, WOOD, 0.18),
-      box([0.16, 0.16, 0.36, 0.84, 0.84, 0.43], PALE),
-      box([0.22, 0.26, 0.45, 0.78, 0.8, 0.5], TEAL, { r: 3.4 }),
-      box([0.16, 0.12, 0.45, 0.25, 0.2, 0.86], WOOD), box([0.75, 0.12, 0.45, 0.84, 0.2, 0.86], WOOD),
-      box([0.16, 0.11, 0.87, 0.84, 0.21, 1.12], PALE, { r: 3, f: { back: patch(CORAL), front: patch(SUN) } }),
-    ] });
-
-  add('kitchen', { name: '조리대', group: 'living', w: 2, job: { name: '요리', act: 'ladle', cost: { food: 1, water: 1 }, meal: true }, lines: ['수프 냄새다!', '소금은 아껴 쓰자', '곧 밥이야!'],
-    parts: () => [
-      box([0.04, 0.08, 0, 1.96, 0.9, 0.72], '#6fb3a8', { f: {
-        front: (c, w, h) => { [0.03, 0.36, 0.69].forEach((x, i) => { rr(c, w * x, 9, w * 0.29, h - 16, 5, i === 1 ? '#40435c' : '#86c7bb', dark(TEAL, 0.4), 2); }); rr(c, w * 0.4, 22, w * 0.21, 26, 4, '#ffb35a'); line(c, [[w * 0.4, 15], [w * 0.61, 15]], '#cfd6e2', 3); oval(c, w * 0.28, 24, 3.5, 3.5, SUN); oval(c, w * 0.73, 24, 3.5, 3.5, SUN); },
-        back: grain } }),
-      box([0, 0.04, 0.73, 2, 0.96, 0.8], '#f0dcc0', { f: { top: (c, w, h) => { rr(c, 128, 18, 54, 50, 9, '#a6b6c4', dark(STEEL, 0.3), 2); rr(c, 135, 25, 40, 36, 7, '#7e93a6'); oval(c, 90, 45, 23, 23, '#474a63'); } } }),
-      box([1.5, 0.12, 0.8, 1.55, 0.17, 1.12], '#cfd6e2'), box([1.5, 0.18, 1.07, 1.55, 0.36, 1.12], '#cfd6e2'),
-      art(0.9, 0.45, 0.8, 0.22, 0.5, (c) => {
-        rr(c, -16, -21, 32, 22, [3, 3, 8, 8], '#5d7fb5', dark('#5d7fb5', 0.5), 1.5); oval(c, 0, -21, 16, 6.5, lite('#5d7fb5', 0.35)); oval(c, 0, -25, 3.5, 3, SUN); line(c, [[-16, -15], [-21, -15]], '#40435c', 3); line(c, [[16, -15], [21, -15]], '#40435c', 3);
-      }),
-      art(0.32, 0.5, 0.8, 0.22, 0.35, (c) => { poly(c, [[-18, -2], [0, -11], [18, -2], [0, 7]], '#c98a56'); oval(c, -3, -5, 7, 4.5, '#f0883e', 0.3); leaf(c, 4, -7, 11, 1, '#5fb46a'); oval(c, 7, 0, 4, 3.4, '#ee5a4f'); }),
-    ] });
-
-  add('fridge', { name: '고물 냉장고', group: 'living', stores: 'food', job: { name: '식량 확인', act: 'list' }, lines: ['달걀이 세 개!', '누가 잼 먹었어?', '문 꼭 닫기'],
-    parts: () => [
-      box([0.12, 0.14, 0, 0.88, 0.88, 0.06], '#40435c'),
-      box([0.1, 0.12, 0.07, 0.9, 0.88, 1.55], '#8cc9bd', { r: 4, f: { front: (c, w, h) => {
-        line(c, [[2, h * 0.34], [w - 2, h * 0.34]], dark(TEAL, 0.3), 3); line(c, [[14, h * 0.13], [14, h * 0.27]], '#fff8ea', 5); line(c, [[14, h * 0.42], [14, h * 0.62]], '#fff8ea', 5);
-        rr(c, 32, h * 0.42, 28, 22, 2, '#fff8ea'); oval(c, 46, h * 0.42 + 12, 6, 6, SUN); rr(c, 44, h * 0.08, 18, 18, 2, '#ffd0d4'); oval(c, 38, h * 0.62, 3.5, 3.5, CORAL); oval(c, 53, h * 0.63, 3.5, 3.5, '#5d7fb5');
-      } } }),
-      art(0.5, 0.5, 1.55, 0.3, 0.4, (c) => { rr(c, -16, -14, 24, 15, 3, PALE, dark(PALE, 0.5), 1.3); can(c, 8, -23, SUN); }),
-    ] });
-
-  add('crate', { name: '식료품 상자', group: 'living', stores: 'food', level: 'food', job: { name: '식량 확인', act: 'list' }, lines: ['통조림 열두 개', '감자는 넉넉해', '사흘은 끄떡없어'],
-    parts: () => [
-      box([0.1, 0.1, 0, 0.9, 0.9, 0.5], PALE, { top: '#8a5a45', f: { front: (c, w, h) => { grain(c, w, h); rr(c, w * 0.27, 10, w * 0.46, h - 21, 4, '#fff3dc'); oval(c, w / 2, h * 0.5, 8, 8, '#ee5a4f'); leaf(c, w / 2, h * 0.4, 9, 0.7, '#3c9457'); }, back: grain, left: grain, right: grain } }),
-      art(0.5, 0.5, 0.5, 0.34, 0.5, (c) => {
-        const p = (x, y, rx, col) => { oval(c, x, y, rx + 0.9, rx * 0.85 + 0.9, dark(col, 0.45)); oval(c, x, y, rx, rx * 0.85, col); oval(c, x - rx * 0.3, y - rx * 0.35, rx * 0.28, rx * 0.2, lite(col, 0.6)); };
-        if (!env.food) return;
-        p(0, 2, 9, '#ee5a4f'); if (env.food < 2) return;
-        leaf(c, -13, -8, 20, -0.5, '#5fb46a'); leaf(c, -11, -8, 22, 0, '#4fae62');
-        p(-13, -6, 8, '#f0883e'); p(14, -6, 8, '#d9b074');
-        if (env.food > 2) { c.save(); c.translate(1, -30); can(c, -10, 0, TEAL); c.restore(); }
-        p(0, 2, 9, '#ee5a4f'); p(-9, 5, 6, '#8fcf5f'); p(11, 4, 7, '#d9b074');
-      }),
-    ] });
-
-  add('shower', { name: '물통 샤워기', group: 'living', job: { name: '샤워 준비', act: 'cup', cost: { water: 1 } }, lines: ['딱 3분만!', '오늘은 따뜻한 물이야', '비누 어디 갔지'],
-    parts: () => [
-      box([0.08, 0.08, 0, 0.92, 0.92, 0.12], '#dfe8ee', { top: '#b9d8e4', f: { top: (c, w, h) => { oval(c, w / 2, h / 2, 7, 7, '#76809a'); } } }),
-      box([0.1, 0.1, 0.13, 0.9, 0.15, 1.7], '#bfe0dc', { f: { front: (c, w, h) => { c.fillStyle = '#e9f7f3'; for (let x = 0; x < w; x += 20) for (let y = 0; y < h; y += 20) if ((x + y) % 40) c.fillRect(x, y, 20, 20); }, back: grain } }),
-      box([0.1, 0.17, 0.13, 0.14, 0.88, 1.7], SUN, { f: { left: (c, w, h) => { for (let x = 8; x < w; x += 16) { c.fillStyle = 'rgba(180,100,40,.3)'; c.fillRect(x, 0, 4, h); } }, right: (c, w, h) => { for (let x = 8; x < w; x += 16) { c.fillStyle = 'rgba(180,100,40,.3)'; c.fillRect(x, 0, 4, h); } } } }),
-      box([0.84, 0.84, 0.13, 0.9, 0.9, 1.7], '#cfd6e2'),
-      box([0.08, 0.08, 1.71, 0.92, 0.92, 1.77], '#98a2ba'),
-      cyl(0.5, 0.48, 0.28, 1.78, 2.15, '#5b9fd0', { bands: [0.1] }),
-      art(0.55, 0.45, 1.3, 0.1, 0.4, (c) => { line(c, [[0, -22], [0, -8]], '#76809a', 3); poly(c, [[-9, 0], [9, 0], [4, -9], [-4, -9]], '#cfd6e2'); for (const x of [-6, 0, 6]) line(c, [[x, 5], [x, 13]], '#7fd0ee', 1.8); }),
-      art(0.6, 0.6, 0.13, 0.12, 0.3, (c) => { oval(c, 0, -3, 9, 6, SUN); oval(c, -5, -10, 5, 5, SUN); poly(c, [[-9, -10], [-14, -8], [-9, -7]], '#f0883e'); oval(c, -6, -11, 1, 1, INK); }),
-    ] });
-
-  add('bookshelf', { name: '책장', group: 'living', w: 2, job: { name: '책 고르기', act: 'book' }, lines: ['옛날 지도다', '바다는 이렇게 생겼대', '다음 권을 찾자'],
     parts: () => {
-      const cols = [CORAL, TEAL, SUN, '#5d7fb5', '#fff3dc', '#9c6bb0', '#8fcf5f'];
-      return [box([0.04, 0.14, 0, 1.96, 0.72, 1.95], '#a86d4a', { f: {
-        front: (c, w, h) => {
-          const r = rand(11), H = (h - 20) / 3;
-          for (let k = 0; k < 3; k++) {
-            const y = 7 + k * (H + 3);
-            c.fillStyle = '#5e3a40'; c.fillRect(8, y, w - 16, H - 3);
-            let x = 12;
-            while (x < w - 24) {
-              if (r() < 0.1) { x += 10; continue; }
-              if (k === 1 && x > 70 && x < 100) { rr(c, x, y + H - 35, 32, 32, 16, '#74c3df', '#fff3dc', 2); oval(c, x + 12, y + H - 22, 7, 6, '#7bc276'); x += 40; continue; }
-              const bw = 9 + r() * 8, bh = H * (0.6 + r() * 0.28), col = cols[Math.floor(r() * cols.length)];
-              rr(c, x, y + H - 3 - bh, bw, bh, 1.5, col); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 2, y + H - bh + 5, bw - 4, 3); x += bw + 1.5;
-            }
-          }
-        }, back: grain, left: grain, right: grain } }),
-        art(0.4, 0.43, 1.95, 0.2, 0.5, (c) => { rr(c, -9, -12, 18, 12, [2, 2, 5, 5], '#fff3dc', dark(PALE, 0.4), 1.2); for (const a of [-0.9, 0.9, -0.4, 0.4, 0]) leaf(c, 0, -12, 17, a, '#5fb46a'); }),
-        box([1.2, 0.25, 1.95, 1.75, 0.62, 2.12], SUN, { f: { front: (c, w, h) => rr(c, w / 2 - 12, 4, 24, h - 8, 2, '#fff3dc') } }),
+      const plate = (food) => (c) => { oval(c, 0, 0, 12, 5.8, '#7c6a80'); oval(c, 0, -1, 11.2, 5.2, '#fffaf0'); oval(c, 0, -0.8, 7.6, 3.4, '#eadfd0'); food(c); };
+      return [
+        ...legs(2, 1, 0.6, '#a86d4a', 0.14, 0.12), box([0.12, 0.14, 0.48, 1.88, 0.86, 0.59], '#a86d4a'),
+        box([0.05, 0.08, 0.6, 1.95, 0.92, 0.7], WOOD, { top: '#dfa96f', f: { top: (c, w, h) => {
+          for (let i = 1; i < 4; i++) { c.fillStyle = 'rgba(90,40,45,.4)'; c.fillRect(0, (h * i) / 4, w, 1.4); }
+          c.fillStyle = '#fff6e0'; c.fillRect(w * 0.3, 0, w * 0.4, h); for (let x = 0; x < 8; x++) for (let y = 0; y < 9; y++) if ((x + y) % 2) { c.fillStyle = 'rgba(232,105,122,.55)'; c.fillRect(w * 0.3 + x * w * 0.05, y * h / 9, w * 0.05, h / 9); }
+        }, front: (c, w, h) => { c.fillStyle = '#fff6e0'; c.fillRect(w * 0.3, 0, w * 0.4, h); for (let x = 0; x < 8; x += 2) { c.fillStyle = 'rgba(232,105,122,.6)'; c.fillRect(w * 0.3 + x * w * 0.05, 0, w * 0.05, h); } } } }),
+        art(1, 0.42, 0.7, 0.2, 0.5, (c) => { // 수프 냄비
+          const o = dark(CORAL, 0.65); rr(c, -23, -14, 8, 5, 2, '#565c7c', o, 1); rr(c, 15, -14, 8, 5, 2, '#565c7c', o, 1); rr(c, -17, -17, 34, 19, [3, 3, 10, 10], CORAL, o, 1.6); rr(c, -13, -12, 4, 10, 2, 'rgba(255,255,255,.45)'); oval(c, 0, -17, 17, 7, o); oval(c, 0, -17, 15.4, 5.8, '#ffc873'); oval(c, 2, -15.6, 11, 3.4, '#ffdc9a');
+          for (const [x, y, k] of [[-7, -18, '#f0883e'], [5, -19, '#6fbf5f'], [1, -15, '#ee5a4f'], [9, -16, '#f0883e'], [-3, -20, '#fff6e2']]) oval(c, x, y, 2.4, 1.4, k); line(c, [[8, -18], [19, -31]], '#4a2f3c', 3.6); line(c, [[8, -18], [19, -31]], '#dba56c', 2);
+        }),
+        art(0.32, 0.36, 0.7, 0.15, 0.2, plate((c) => { oval(c, -2, -3.4, 5.4, 3.4, '#8a4f2c'); oval(c, -2, -4, 4.8, 2.9, '#e2a55c'); oval(c, 4, -2.4, 2.4, 1.8, '#ee5a4f'); leaf(c, 5, -1, 6, 1.1, '#6fbf5f'); })),
+        art(0.36, 0.74, 0.7, 0.1, 0.2, cup('#fff8ea')), art(1.66, 0.32, 0.7, 0.1, 0.2, cup(SUN)),
+        art(1.62, 0.7, 0.7, 0.15, 0.2, plate((c) => { for (const [x, y] of [[-5, -2.6], [3.4, -2.2], [-0.6, -5]]) { oval(c, x, y, 4.6, 3, '#8a4f2c'); oval(c, x, y - 0.4, 4, 2.5, '#d9954f'); line(c, [[x - 2, y - 1.2], [x + 1, y - 1.8]], '#f8dba4', 1); } })),
+        art(1.34, 0.66, 0.7, 0.07, 0.4, (c) => { for (const [x, col, l] of [[-3, '#f2a0a8', 11], [3, '#fff3dc', 13], [0, CORAL, 16]]) flower(c, x, -9, col, l); rr(c, -5, -12, 10, 13, [2, 2, 4, 4], 'rgba(170,220,235,.9)', '#3f6f86', 1.1); rr(c, -3.4, -10, 1.8, 8, 0.8, '#fff'); }),
       ];
     } });
-
-  add('tv', { name: '고친 게임기', group: 'living', job: { name: '게임', act: null }, lines: ['한 판만 더!', '최고 기록이다', '이번엔 내 차례'],
-    parts: () => [
-      box([0.1, 0.18, 0, 0.9, 0.86, 0.42], WOOD, { f: { front: (c, w, h) => { grain(c, w, h); rr(c, 12, 12, 34, 18, 3, '#40435c'); oval(c, 22, 21, 3.5, 3.5, CORAL); oval(c, 36, 21, 3.5, 3.5, '#7ee0c5'); }, back: grain, left: grain, right: grain } }),
-      box([0.14, 0.24, 0.43, 0.86, 0.8, 1.02], '#f0937a', { r: 4, f: { front: (c, w, h) => {
-        rr(c, 7, 7, w - 26, h - 14, 8, '#31406b'); c.fillStyle = '#7ee0c5'; for (const [x, y] of [[14, 38], [20, 38], [26, 32], [32, 32], [38, 38]]) c.fillRect(x, y, 6, 6); c.fillStyle = SUN; c.fillRect(30, 18, 6, 6); c.fillStyle = CORAL; c.fillRect(17, 24, 6, 6); oval(c, w - 10, 16, 4, 4, '#fff3dc'); oval(c, w - 10, 30, 4, 4, '#fff3dc');
-      } } }),
-      art(0.5, 0.5, 1.03, 0.1, 0.4, (c) => { line(c, [[0, 0], [-11, -22]], '#76809a', 2); line(c, [[0, 0], [11, -20]], '#76809a', 2); oval(c, -11, -22, 2.4, 2.4, SUN); oval(c, 11, -20, 2.4, 2.4, SUN); }),
-    ] });
-
-  add('workbench', { name: '작업대', group: 'work', w: 2, job: { name: '수리', act: 'hammer', cost: { parts: 1 } }, lines: ['라디오 고쳐 볼까', '나사 하나가 없네', '거의 다 됐어!'],
-    parts: () => [
-      ...legs(2, 1, 0.62, '#76809a', 0.1, 0.11), box([0.14, 0.18, 0.16, 1.86, 0.86, 0.22], '#98a2ba'),
-      box([0.3, 0.3, 0.23, 0.86, 0.76, 0.46], CORAL, { f: { front: (c, w, h) => { rr(c, w / 2 - 9, 5, 18, 7, 2, SUN); } } }),
-      box([0.03, 0.06, 0.62, 1.97, 0.94, 0.73], '#c98a56', { f: { front: (c, w) => { c.fillStyle = SUN; for (let x = 0; x < w; x += 24) poly(c, [[x, 0], [x + 12, 0], [x + 6, 11], [x - 6, 11]], SUN); } } }),
-      box([0.1, 0.12, 0.74, 0.5, 0.3, 1.02], TEAL, { f: { front: (c, w, h) => { for (const x of [7, 22]) rr(c, x, 5, 11, h - 10, 2, '#fff3dc'); } } }),
-      art(1.35, 0.55, 0.73, 0.26, 0.6, (c) => { // 수리 중인 라디오
-        line(c, [[10, -24], [20, -42]], '#76809a', 1.8); oval(c, 20, -42, 2, 2, CORAL); rr(c, -20, -25, 40, 25, 5, '#f3dfb5', dark(WOOD, 0.5), 1.5); oval(c, -9, -12, 8, 8, '#8a5a45'); oval(c, -9, -12, 4.5, 4.5, '#c98a56'); rr(c, 3, -20, 13, 7, 2, '#7ee0c5'); oval(c, 6, -6, 2.4, 2.4, CORAL); oval(c, 13, -6, 2.4, 2.4, TEAL);
-      }),
-      art(0.55, 0.6, 0.73, 0.2, 0.3, (c) => { oval(c, -6, -3, 6, 4, '#76809a'); oval(c, -6, -4, 2.4, 1.6, '#40435c'); line(c, [[4, 2], [16, -4]], SUN, 4); line(c, [[16, -4], [22, -7]], '#cfd6e2', 2.4); }),
-    ] });
 
   add('toolwall', { name: '공구 벽', group: 'work', w: 2, job: { name: '공구 정리', act: 'hammer' }, lines: ['제자리에 걸어 두기', '망치가 또 없어', '반짝반짝 닦았어'],
     parts: () => [
@@ -171,65 +45,10 @@
       art(1.35, 0.62, 0.37, 0.12, 0.6, (c) => { line(c, [[-4, 2], [-10, -30]], '#c98a56', 4); line(c, [[3, 2], [8, -34]], '#cfd6e2', 3.5); line(c, [[0, 2], [0, -22]], SUN, 4); }),
     ] });
 
-  add('scrap', { name: '자재 더미', group: 'work', w: 2, stores: 'parts', job: { name: '자재 고르기', act: 'list' }, lines: ['이건 아직 쓸 만해', '판자는 이쪽으로', '보물이다!'],
-    parts: () => [
-      box([0.08, 0.14, 0, 1.3, 0.34, 0.14], '#c98a56', { f: { right: grain } }), box([0.08, 0.4, 0, 1.3, 0.62, 0.14], '#dba56c'), box([0.08, 0.68, 0, 1.3, 0.88, 0.14], '#b97a50', { f: { front: grain } }),
-      box([0.16, 0.2, 0.15, 1.2, 0.44, 0.28], '#e6b980'), box([0.16, 0.5, 0.15, 1.2, 0.78, 0.28], '#c98a56', { f: { front: grain } }),
-      box([0.3, 0.26, 0.29, 0.86, 0.72, 0.62], '#8fa3b5', { f: { front: (c, w, h) => { for (let x = 5; x < w; x += 9) { c.fillStyle = 'rgba(47,42,74,.3)'; c.fillRect(x, 4, 4, h - 8); } } } }),
-      cyl(1.62, 0.36, 0.25, 0, 0.18, '#40435c', { top: '#5b5f7d' }), cyl(1.62, 0.36, 0.25, 0.19, 0.37, '#40435c', { top: '#5b5f7d', deco: () => {} }),
-      art(1.62, 0.36, 0.38, 0.2, 0.3, (c) => { oval(c, 0, 0, 9, 4.5, '#2f2a4a'); }),
-      art(1.6, 0.8, 0, 0.12, 0.3, (c) => { oval(c, -5, -6, 9, 9, '#76809a'); oval(c, -5, -6, 4, 4, '#d5dde4'); for (let i = 0; i < 8; i++) { const a = i * 0.785; oval(c, -5 + Math.cos(a) * 9, -6 + Math.sin(a) * 9, 2.3, 2.3, '#76809a'); } }),
-      art(1.05, 0.5, 0.29, 0.13, 0.5, (c) => { line(c, [[-6, 0], [2, -28]], '#d98268', 5); line(c, [[4, 0], [9, -22]], '#cfd6e2', 4); }),
-    ] });
-
-  add('partshelf', { name: '부품 선반', group: 'work', w: 2, stores: 'parts', level: 'parts', job: { name: '부품 정리', act: 'list' }, lines: ['나사는 크기별로', '건전지 찾았다', '이름표 붙여야지'],
-    parts: () => [
-      box([0.05, 0.16, 0, 1.95, 0.76, 1.8], '#76809a', { f: { front: (c, w, h) => {
-        const r = rand(19), H = (h - 12) / 4, cols = [CORAL, TEAL, SUN, '#5d7fb5', '#e6b980'];
-        for (let k = 0; k < 4; k++) { const y = 5 + k * H; c.fillStyle = '#383a58'; c.fillRect(8, y, w - 16, H - 5);
-          for (let i = 0; i < 5; i++) { if ((i * 7 + k * 5) % 10 > 2 + env.parts * 2) continue; const x = 12 + i * 33.5, col = cols[Math.floor(r() * 5)]; rr(c, x, y + 11, 30, H - 17, [2, 2, 5, 5], col); rr(c, x + 7, y + 18, 16, 8, 1, '#fff8ea'); for (let n = 0; n < 3; n++) oval(c, x + 7 + n * 8, y + 10, 4, 4, '#cfd6e2'); } }
-      }, back: (c, w, h) => { line(c, [[8, 8], [w - 8, h - 8]], '#98a2ba', 5); line(c, [[w - 8, 8], [8, h - 8]], '#98a2ba', 5); } } }),
-      box([0.2, 0.24, 1.81, 0.85, 0.68, 2.08], PALE, { f: { front: (c, w, h) => { c.fillStyle = 'rgba(200,63,88,.7)'; c.fillRect(w / 2 - 5, 0, 10, h); } } }),
-      art(1.4, 0.46, 1.81, 0.2, 0.4, (c) => { rr(c, -17, -15, 34, 16, 4, '#5d7fb5', dark('#5d7fb5', 0.5), 1.3); oval(c, -8, -7, 5, 5, '#dcefff'); oval(c, 8, -7, 5, 5, '#dcefff'); }),
-    ] });
-
-  add('generator', { name: '덜덜 발전기', group: 'work', job: { name: '발전기 점검', act: 'hammer' }, lines: ['오늘도 잘 돈다', '덜덜덜덜', '불 안 꺼지게 부탁해'],
-    parts: () => [
-      box([0.1, 0.12, 0, 0.9, 0.2, 0.08], '#40435c'), box([0.1, 0.8, 0, 0.9, 0.88, 0.08], '#40435c'),
-      box([0.14, 0.18, 0.09, 0.86, 0.84, 0.62], SUN, { r: 3, f: { front: (c, w, h) => { rr(c, 6, 9, 30, h - 18, 4, '#40435c'); for (let y = 15; y < h - 14; y += 7) line(c, [[11, y], [31, y]], '#8fa3b5', 2.4); oval(c, w - 17, 17, 9, 9, '#fff8ea'); line(c, [[w - 17, 17], [w - 12, 11]], CORAL, 2.6); oval(c, w - 24, h - 13, 4, 4, '#7ee0c5'); oval(c, w - 12, h - 13, 4, 4, CORAL); }, back: grain } }),
-      box([0.24, 0.28, 0.63, 0.62, 0.72, 0.86], CORAL, { r: 3 }), cyl(0.42, 0.5, 0.07, 0.87, 0.93, '#40435c'),
-      cyl(0.75, 0.36, 0.06, 0.63, 1.15, '#8fa3b5'),
-      art(0.5, 0.78, 0.66, 0.05, 0.4, (c) => { poly(c, [[0, 4], [-6, 13], [-1, 13], [-4, 21], [6, 10], [1, 10], [4, 4]], '#40435c'); }),
-    ] });
-
-  add('planter', { name: '텃밭 화분', group: 'work', w: 2, job: { name: '텃밭 가꾸기', act: 'water', cost: { water: 1 }, gain: { food: 2 } }, lines: ['물 줄 시간이야', '싹이 났어!', '토마토야 힘내'],
-    parts: () => [
-      box([0.06, 0.16, 0, 1.94, 0.86, 0.42], '#b97a50', { top: '#6b4438', f: { front: (c, w, h) => { grain(c, w, h); rr(c, 16, 9, 42, 20, 3, '#fff3dc'); leaf(c, 37, 27, 16, 0.5, '#4fae62'); }, back: grain, left: grain, right: grain, top: (c, w, h) => { for (let x = 14; x < w; x += 22) oval(c, x, (x * 7) % h, 4, 3, '#83584a'); } } }),
-      art(0.38, 0.5, 0.42, 0.24, 0.8, tomato), art(0.82, 0.62, 0.42, 0.16, 0.3, lettuce), art(1.2, 0.42, 0.42, 0.16, 0.3, carrotTop), art(1.62, 0.5, 0.42, 0.24, 0.8, tomato),
-    ] });
-
-  add('tank', { name: '물탱크', group: 'work', stores: 'water', level: 'water', job: { name: '빗물 받기', act: 'cup', gain: { water: 1 } }, lines: ['빗물이 모였네', '새는 데는 없네', '한 컵만 마실게'],
-    parts: () => [
-      box([0.16, 0.16, 0, 0.84, 0.84, 0.2], WOOD, { f: { front: grain, right: grain, left: grain, back: grain } }),
-      cyl(0.5, 0.5, 0.36, 0.21, 1.4, '#5b9fd0', { bands: [0.16, 0.96], deco: (c, rx, h) => {
-        rr(c, -9, -h * 0.72 + 8, 12, h * 0.5, 6, '#e8f6ff', dark('#5b9fd0', 0.45), 1.5); { const k = Math.max(4, (h * 0.5 - 4) * env.water / 4); rr(c, -7, -h * 0.22 + 6 - k, 8, k, 4, '#48c0e8'); } // 수위계
-        line(c, [[14, 4], [22, 6], [22, 11]], '#cfd6e2', 4); oval(c, 15, 0, 4, 2, CORAL); oval(c, 22, 15, 1.7, 2.4, '#8ad8f5');
-      } }),
-      cyl(0.5, 0.5, 0.17, 1.41, 1.5, '#3f7fb0'),
-    ] });
-
   add('stool', { name: '페인트통 걸상', group: 'work', seats: [[0.5, 0.5, 0.5]], lines: ['앉으면 덜컹해', '페인트 다 말랐지?'],
     parts: () => [
       cyl(0.5, 0.5, 0.25, 0, 0.4, '#d5dde4', { bands: [0.05, 0.34], deco: (c, rx, h) => { rr(c, -rx * 0.75, -h * 0.55 + 6, rx * 1.4, 10, 3, TEAL); poly(c, [[6, -h + 6], [12, -h + 7], [11, -h + 17], [8, -h + 18]], TEAL); } }),
       cyl(0.5, 0.5, 0.27, 0.41, 0.49, CORAL),
-    ] });
-
-  add('radio', { name: '무전기 탁자', group: 'work', job: { name: '무전 듣기', act: 'list' }, lines: ['여기는 달그락, 응답해', '치직… 누구 있어요?', '북쪽은 비가 온대'],
-    parts: () => [
-      ...legs(1, 1, 0.56, '#8a5a45', 0.14, 0.1), box([0.08, 0.1, 0.56, 0.92, 0.9, 0.65], WOOD),
-      box([0.16, 0.2, 0.66, 0.84, 0.58, 1.08], '#6f8f6a', { r: 2, f: { front: (c, w, h) => { rr(c, 6, 6, 32, 15, 2, '#ffe2a6'); line(c, [[12, 19], [26, 9]], CORAL, 2.2); oval(c, w - 16, 14, 8, 8, '#40435c'); oval(c, w - 16, 14, 3, 3, SUN); for (const x of [10, 21, 32]) oval(c, x, h - 9, 3.6, 3.6, '#fff3dc'); }, back: grain } }),
-      art(0.72, 0.36, 1.09, 0.08, 0.8, (c) => { line(c, [[0, 0], [5, -38]], '#cfd6e2', 2); oval(c, 5, -39, 3, 3, CORAL); }),
-      art(0.42, 0.75, 0.65, 0.12, 0.2, (c) => { c.beginPath(); c.arc(0, -2, 8, Math.PI, 0); c.strokeStyle = '#40435c'; c.lineWidth = 3; c.stroke(); oval(c, -8, 0, 4, 5, CORAL); oval(c, 8, 0, 4, 5, CORAL); }),
     ] });
 
   add('lookout', { name: '경비 망원경', group: 'guard', job: { name: '경비 서기', act: 'watch' }, lines: ['이상 없음!', '저기 불빛이 보여', '밤새 내가 지킬게'],
@@ -242,61 +61,27 @@
       art(0.7, 0.76, 0.22, 0.06, 0.4, (c) => { rr(c, -6, -13, 12, 13, 3, '#40435c'); rr(c, -4, -11, 8, 8, 2, '#ffd98a'); line(c, [[-4, -13], [0, -18], [4, -13]], '#40435c', 2); }),
     ] });
 
-  // ---- 앞쪽을 막는 방어 가구 ----
-  add('barricade', { name: '책걸상 바리케이드', group: 'guard', w: 2, job: { name: '바리케이드 보강', act: 'hammer', cost: { parts: 1 } }, lines: ['3학년 책상까지 다 썼어', '흔들리면 끈으로 묶자', '이 정도면 못 넘어와'],
+  // ---- 방을 채우는 살림 ----
+  add('lamp', { name: '스탠드 조명', group: 'living', job: { name: '불빛 쬐기', act: null }, glow: { at: [0.5, 0.5, 1.35], r: 120, color: '#ffc468' }, lines: ['아늑하다', '전구 아껴 쓰자', '그림자놀이 할래?'],
+    parts: () => [cyl(0.5, 0.5, 0.2, 0, 0.07, '#6b3f47'), art(0.5, 0.5, 0.07, 0.26, 1.7, (c) => {
+      line(c, [[0, 0], [0, -66]], '#4a2f3c', 5.4); line(c, [[0, 0], [0, -66]], '#d9a05c', 3); line(c, [[-0.8, -4], [-0.8, -62]], '#fbe3b8', 0.9); oval(c, 0, -30, 4, 3, '#4a2f3c'); oval(c, 0, -30, 2.8, 2, '#d9a05c');
+      oval(c, 0, -62, 21, 7, '#ffe9a6'); poly(c, [[-12, -92], [12, -92], [23, -63], [-23, -63]], '#7a4a30'); const g = c.createLinearGradient(-22, 0, 22, 0); g.addColorStop(0, '#f2b765'); g.addColorStop(0.35, '#fff3c0'); g.addColorStop(1, '#e79a50'); poly(c, [[-11, -91], [11, -91], [21.4, -64], [-21.4, -64]], g);
+      for (const k of [-0.6, -0.2, 0.2, 0.6]) line(c, [[k * 11, -90], [k * 21, -65]], 'rgba(170,90,50,.4)', 1); line(c, [[-22, -64], [22, -64]], '#d9637a', 2.6); for (let x = -20; x <= 20; x += 5) oval(c, x, -60.6, 1.5, 2, '#d9637a'); oval(c, 0, -92, 12, 3.4, '#7a4a30'); oval(c, 0, -92, 10.4, 2.4, '#fff6d0'); line(c, [[9, -62], [10, -48]], '#4a2f3c', 1); oval(c, 10, -46, 2, 2.4, SUN);
+    })] });
+
+  add('boxes', { name: '이삿짐 상자', group: 'living', job: { name: '짐 정리', act: 'list' }, lines: ['겨울옷은 이쪽', '이건 누구 거지?', '고양이가 숨을 만한데'],
+    parts: () => { const B = '#d8a870', tape = (c, w, h) => { c.fillStyle = 'rgba(255,240,205,.75)'; c.fillRect(w / 2 - 5, 0, 10, h); }, mark = (k) => (c, w, h) => { tape(c, w, h * 0.42); if (k) { line(c, [[w * 0.2, h * 0.84], [w * 0.2, h * 0.6], [w * 0.12, h * 0.7]], '#7a4a38', 1.7); line(c, [[w * 0.2, h * 0.6], [w * 0.28, h * 0.7]], '#7a4a38', 1.7); } else { rr(c, w * 0.52, h * 0.52, w * 0.36, h * 0.3, 1, '#fffaf0', '#a5713f', 0.8); line(c, [[w * 0.57, h * 0.62], [w * 0.8, h * 0.62]], '#8d7db4', 1.2); line(c, [[w * 0.57, h * 0.72], [w * 0.72, h * 0.72]], '#8d7db4', 1.2); } };
+      return [box([0.06, 0.08, 0, 0.94, 0.9, 0.56], B, { f: { front: mark(0), right: mark(1), top: (c, w, h) => { c.fillStyle = 'rgba(255,240,205,.75)'; c.fillRect(0, h / 2 - 5, w, 10); } } }), box([0.14, 0.14, 0.57, 0.7, 0.66, 1.0], '#c9935c', { f: { front: mark(1), right: mark(0), top: (c, w, h) => { c.fillStyle = 'rgba(255,240,205,.75)'; c.fillRect(0, h / 2 - 4, w, 8); } } }),
+        art(0.42, 0.4, 1, 0.16, 0.4, (c) => plush(c, 0, 0, 1, '#a9c6df', 'long')), art(0.8, 0.76, 0.56, 0.09, 0.3, (c) => { oval(c, 0, -5, 7, 7, '#7a3348'); oval(c, 0, -5, 6, 6, CORAL); c.strokeStyle = lite(CORAL, 0.5); c.lineWidth = 0.9; for (const k of [2, 4]) { c.beginPath(); c.ellipse(0, -5, k, 5.6, 0.6, 0, 7); c.stroke(); } line(c, [[5, -2], [10, 3]], CORAL, 1.1); })]; } });
+
+  add('toybox', { name: '장난감 상자', group: 'living', w: 2, job: { name: '놀기', act: null }, lines: ['기차 출발!', '이 곰은 대장이야', '다 놀면 제자리에'],
     parts: () => [
-      ...[0.08, 1.06].flatMap((x) => [...[[0, 0.2], [0.76, 0.2], [0, 0.74], [0.76, 0.74]].map(([a, b]) => box([x + a, b, 0, x + a + 0.08, b + 0.08, 0.46], '#76809a', { r: 0.8 })), box([x - 0.02, 0.18, 0.47, x + 0.86, 0.84, 0.56], PALE, { f: { front: grain } })]),
-      box([0.16, 0.3, 0.1, 0.82, 0.7, 0.4], '#a86d4a', { f: { front: grain, right: grain } }),
-      box([0.3, 0.24, 0.57, 0.36, 0.8, 1.12], WOOD, { f: { right: grain, left: grain } }), // 옆으로 세운 책상 상판
-      ...[[0.3], [0.7]].map(([y]) => box([0.37, y, 0.95, 0.86, y + 0.06, 1.01], '#76809a', { r: 0.8 })),
-      box([1.0, 0.28, 0.57, 1.56, 0.78, 0.64], TEAL), // 뒤집힌 의자
-      ...[[1.02, 0.3], [1.48, 0.3], [1.02, 0.7], [1.48, 0.7]].map(([x, y]) => box([x, y, 0.65, x + 0.06, y + 0.06, 1.1], '#cfd6e2', { r: 0.8 })),
-      box([1.62, 0.3, 0.57, 1.86, 0.74, 0.86], CORAL, { f: { front: (c, w, h) => rr(c, 5, 6, w - 10, h - 14, 2, '#fff3dc') } }),
-      panel([0.02, 0.86, 0, 1.98, 0.9, 1.1], (c, w, h) => { // 가로질러 박은 판자와 줄
-        for (const [a, b, col] of [[h * 0.86, h * 0.3, WOOD], [h * 0.42, h * 0.74, PALE]]) { line(c, [[8, a], [w - 8, b]], dark(col, 0.5), 17); line(c, [[8, a], [w - 8, b]], col, 13.5); for (const x of [14, w - 14]) oval(c, x, x < 50 ? a : b, 2.6, 2.6, '#40435c'); }
-        rr(c, w * 0.4, h * 0.38, 40, 28, 3, SUN, dark(SUN, 0.5), 2); poly(c, [[w * 0.4 + 20, h * 0.38 + 5], [w * 0.4 + 31, h * 0.38 + 23], [w * 0.4 + 9, h * 0.38 + 23]], INK); line(c, [[w * 0.4 + 20, h * 0.38 + 12], [w * 0.4 + 20, h * 0.38 + 16]], SUN, 2.5);
-      }),
+      box([0.08, 0.18, 0, 1.3, 0.84, 0.46], '#6aa8c9', { top: '#2f4a63', f: { front: (c, w, h) => { [[CORAL, 12], [SUN, 42], ['#8fcf5f', 72]].forEach(([col, x], i) => { rr(c, x, 10, 24, 24, 2, '#fffaf0', '#2f5a78', 1.2); if (i === 0) oval(c, x + 12, 22, 7, 7, col); else if (i === 1) poly(c, [[x + 12, 14], [x + 19, 29], [x + 5, 29]], col); else c.fillStyle = col, c.fillRect(x + 6, 16, 12, 12); }); line(c, [[2, h - 3], [w - 2, h - 3]], '#3f7596', 2); } } }),
+      art(0.4, 0.5, 0.46, 0.2, 0.5, (c) => plush(c, 0, 4, 1.15, '#dba56c')), art(0.78, 0.44, 0.46, 0.2, 0.5, (c) => plush(c, 0, 4, 1.05, '#f3c9c0', 'long')), art(1.08, 0.56, 0.46, 0.14, 0.4, (c) => { oval(c, 0, -5, 10.6, 10.6, '#5e3340'); oval(c, 0, -5, 9.6, 9.6, '#fffaf0'); c.save(); c.beginPath(); c.arc(0, -5, 9.6, 0, 7); c.clip(); poly(c, [[0, -5], [-12, -16], [0, -18]], CORAL); poly(c, [[0, -5], [12, -14], [13, 0]], SUN); poly(c, [[0, -5], [-12, 2], [2, 8]], TEAL); c.restore(); oval(c, -3, -9, 2.6, 1.8, 'rgba(255,255,255,.7)'); }),
+      art(1.6, 0.56, 0, 0.24, 0.5, (c) => { const col = '#e8697a', o = dark(col, 0.65); rr(c, -16, -17, 22, 12, 2, col, o, 1.3); rr(c, -16, -27, 11, 11, 2, TEAL, dark(TEAL, 0.6), 1.3); rr(c, -13.6, -24.6, 6, 5.4, 1, '#fff6d0'); rr(c, 0, -23, 4.4, 7, 1, '#3a3d56', '#22223a', 0.9); for (const x of [-11, 0]) { oval(c, x, -4, 5.4, 5.4, '#22223a'); oval(c, x, -4, 4.2, 4.2, SUN); oval(c, x, -4, 1.4, 1.4, '#22223a'); } oval(c, 6, -11, 1.6, 2, '#fff0a8'); }),
     ] });
 
-  add('fence', { name: '판자 울타리', group: 'guard', w: 2, job: { name: '울타리 보강', act: 'hammer', cost: { parts: 1 } }, lines: ['못이 빠졌네', '틈으로 바람이 들어와', '한 장 더 덧대자'],
-    parts: () => [
-      box([0.1, 0.34, 0, 0.22, 0.46, 1.3], '#8a5a45'), box([1.78, 0.34, 0, 1.9, 0.46, 1.3], '#8a5a45'),
-      ...[1.08, 1.32, 0.98, 1.24, 1.12, 1.36, 1.02].map((h, i) => box([0.06 + i * 0.27, 0.48, 0.04, 0.3 + i * 0.27, 0.56, h], ['#c98a56', '#b97a50', '#dba56c', '#a86d4a', '#c98a56', '#8fb0a8', '#dba56c'][i], { f: { front: (c, w, h2) => { oval(c, w / 2, 14, 2.2, 2.2, '#40435c'); oval(c, w / 2, h2 - 16, 2.2, 2.2, '#40435c'); line(c, [[w * 0.3, 30], [w * 0.36, h2 - 34]], 'rgba(90,40,50,.3)', 2); } } })),
-      box([0.02, 0.57, 0.34, 1.98, 0.63, 0.5], PALE), box([0.3, 0.57, 0.78, 1.96, 0.63, 0.93], '#b97a50', { f: { front: grain } }),
-      box([0.3, 0.68, 0, 0.38, 0.92, 0.1], '#8a5a45'), box([1.6, 0.68, 0, 1.68, 0.92, 0.1], '#8a5a45'),
-    ] });
-
-  add('sandbag', { name: '모래주머니', group: 'guard', w: 2, job: { name: '모래주머니 쌓기', act: 'list' }, lines: ['하나만 더 쌓자', '허리가 삐끗했어', '낮잠 자기 딱 좋은데'],
-    parts: () => {
-      const bag = (x, y, z, i) => box([x, y, z, x + 0.56, y + 0.34, z + 0.17], ['#d9c08a', '#cbb07c', '#e2cc9a'][i % 3], { r: 4.5, f: { front: (c, w, h) => line(c, [[w - 9, 2], [w - 9, h - 2]], '#a88a5a', 2.4) } });
-      return [
-        ...[0, 1, 2].flatMap((i) => [bag(0.08 + i * 0.63, 0.12, 0.03, i), bag(0.08 + i * 0.63, 0.54, 0.03, i + 1)]),
-        ...[0, 1, 2].map((i) => bag(0.08 + i * 0.63, 0.32, 0.27, i + 2)),
-        bag(0.36, 0.33, 0.51, 0), bag(1.02, 0.33, 0.51, 1),
-      ];
-    } });
-
-  add('wire', { name: '가시철조망', group: 'guard', w: 2, job: { name: '철조망 점검', act: 'list' }, lines: ['소매 조심!', '깡통 방울 이상 없음', '여기는 못 지나와'],
-    parts: () => [
-      ...[0.1, 1.76].flatMap((x) => [box([x, 0.2, 0, x + 0.12, 0.3, 0.3], '#8a5a45'), box([x, 0.7, 0, x + 0.12, 0.8, 0.3], '#8a5a45'), box([x, 0.42, 0, x + 0.12, 0.56, 0.95], '#a86d4a')]),
-      box([0.24, 0.45, 0.16, 1.74, 0.53, 0.26], WOOD),
-      panel([0.04, 0.6, 0.02, 1.96, 0.64, 1.04], (c, w, h) => {
-        c.lineCap = 'round';
-        for (let x = 24; x < w - 14; x += 21) { c.beginPath(); c.ellipse(x, h * 0.5, 23, 36, 0.12, 0, 7); c.strokeStyle = '#4d5470'; c.lineWidth = 4.2; c.stroke(); c.strokeStyle = '#d5dde4'; c.lineWidth = 2.1; c.stroke();
-          for (let k = 0; k < 5; k++) { const a = k * 1.26 + x, px = x + Math.cos(a) * 23, py = h * 0.5 + Math.sin(a) * 36; line(c, [[px - 4, py - 4], [px + 4, py + 4]], '#eef2f8', 1.8); line(c, [[px + 4, py - 4], [px - 4, py + 4]], '#4d5470', 1.4); } }
-        for (const [x, col] of [[58, CORAL], [128, SUN]]) { line(c, [[x, 14], [x, 32]], '#cfd6e2', 1.8); can(c, x - 10, 32, col); } // 깡통 경보
-      }),
-    ] });
-
-  add('gunrack', { name: '총기 거치대', group: 'guard', w: 2, job: { name: '총기 손질', act: 'cloth' }, lines: ['손질은 매일매일', '안전장치 확인!', '제자리에 걸어 둬'],
-    parts: () => [
-      box([0.06, 0.2, 0, 1.94, 0.8, 0.2], '#8a5a45', { f: { front: (c, w) => { for (let i = 0; i < 4; i++) rr(c, 12 + i * 43, 5, 30, 10, 2, '#fff3dc'); } } }),
-      box([0.06, 0.24, 0.21, 1.94, 0.34, 1.35], '#6f8f7e', { f: { front: (c, w) => { rr(c, 8, 8, w - 16, 16, 3, '#557363'); }, back: grain } }),
-      panel([0.1, 0.5, 0.21, 1.9, 0.54, 1.4], (c, w, h) => { [CORAL, TEAL, SUN, '#5d7fb5'].forEach((col, i) => { c.save(); c.translate(27 + i * 42, h - 6); c.rotate(-Math.PI / 2); rifle(c, 1.55, col); c.restore(); }); }),
-      box([0.06, 0.56, 0.78, 1.94, 0.62, 0.86], PALE),
-    ] });
-
-  add('armory', { name: '무기 보관함', group: 'guard', job: { name: '장비 점검', act: 'list' }, lines: ['탄약 수 맞음', '열쇠는 점장이 갖고 있어', '쓸 일이 없으면 좋겠다'],
+  add('armory', { name: '무기 보관함', group: 'guard', job: { name: '장비 점검', act: 'list' }, lines: ['탄약 수 맞음', '열쇠는 잘 챙겨 뒀어', '쓸 일이 없으면 좋겠다'],
     parts: () => [
       box([0.12, 0.16, 0, 0.88, 0.84, 1.62], '#6b7a9c', { r: 2, f: { front: (c, w, h) => {
         rr(c, 6, 8, w / 2 - 8, h - 18, 3, '#8492b5', '#4d5470', 2); rr(c, w / 2 + 2, 8, w / 2 - 8, h - 18, 3, '#8492b5', '#4d5470', 2);
@@ -306,27 +91,25 @@
       box([0.2, 0.26, 1.63, 0.66, 0.72, 1.86], '#7a8a58', { f: { front: (c, w, h) => { rr(c, w / 2 - 7, 6, 14, h - 12, 1, SUN); } } }),
     ] });
 
-  add('tower', { name: '감시대', group: 'guard', seats: [[0.5, 0.42, 1.12, 'guard']], lines: ['높은 데가 좋아'],
-    parts: () => [
-      ...legs(1, 1, 1, '#a86d4a', 0.06, 0.11),
-      box([0.18, 0.12, 0.46, 0.82, 0.18, 0.54], '#8a5a45'), box([0.18, 0.82, 0.4, 0.82, 0.88, 0.5], '#8a5a45'), box([0.82, 0.2, 0.4, 0.88, 0.8, 0.5], '#8a5a45'),
-      box([0.02, 0.02, 1.01, 0.98, 0.98, 1.11], PALE, { f: { front: grain } }),
-      box([0.06, 0.78, 1.12, 0.94, 0.94, 1.27], '#d9c08a', { r: 4 }), box([0.14, 0.78, 1.33, 0.86, 0.94, 1.45], '#cbb07c', { r: 4 }),
-      box([0.03, 0.04, 1.12, 0.1, 0.12, 1.75], '#8a5a45'), box([0.9, 0.04, 1.12, 0.97, 0.12, 1.75], '#8a5a45'),
-      box([0.12, 0.05, 1.5, 0.88, 0.1, 1.58], '#8a5a45'),
-      art(0.94, 0.08, 1.76, 0.04, 0.5, (c) => { line(c, [[0, 0], [0, -30]], '#8a5a45', 2.6); poly(c, [[0, -30], [20, -24], [0, -15]], CORAL); }),
-    ] });
-
   add('window', { name: '하늘 창문', group: 'hang', w: 2, wall: true,
     parts: () => [box([0.08, 0.98, 1.15, 1.92, 1.06, 2.95], '#fff3dc', { f: { front: (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4b4f94'); g.addColorStop(0.55, '#c77bb0'); g.addColorStop(1, '#ffc38a');
-      rr(c, 12, 12, w - 24, h - 24, 4, g); c.save(); c.beginPath(); c.rect(12, 12, w - 24, h - 24); c.clip();
-      oval(c, w * 0.7, 48, 23, 23, '#fff0c4'); line(c, [[w * 0.7 - 6, 26], [w * 0.7 + 1, 42], [w * 0.7 - 7, 54], [w * 0.7 + 3, 70]], '#b77bb0', 2.5); // 금 간 달
-      line(c, [[30, 30], [62, 58]], 'rgba(255,244,200,.55)', 4); oval(c, 63, 59, 4, 4, '#fff8dc');
-      c.fillStyle = '#75528d'; [[8, 44, 30], [40, 62, 24], [68, 34, 34], [104, 70, 22], [130, 42, 40]].forEach(([x, bh, bw]) => c.fillRect(x, h - 12 - bh, bw, bh)); poly(c, [[104, h - 80], [126, h - 66], [126, h - 90], [116, h - 78]], '#75528d'); c.restore();
-      c.fillStyle = '#fff3dc'; c.fillRect(w / 2 - 4, 8, 8, h - 16); c.fillRect(8, h * 0.52, w - 16, 7);
-      line(c, [[w * 0.12, h * 0.6], [w * 0.36, h * 0.72]], '#e8d9a8', 9); line(c, [[w * 0.14, h * 0.72], [w * 0.34, h * 0.6]], '#e8d9a8', 9); // 테이프 자국
-    } } }), box([0, 0.98, 1.05, 2, 1.18, 1.14], WOOD)] });
+      c.save(); c.beginPath(); c.roundRect(11, 11, w - 22, h - 22, 3); c.clip(); c.fillStyle = down(c, 0, h, '#2f3476', '#8a64a8', '#ee93a0', '#ffd09a'); c.fillRect(0, 0, w, h);
+      const r = rand(3); for (let i = 0; i < 26; i++) { const k = 0.6 + r() * 0.9; oval(c, r() * w, r() * h * 0.5, k, k, '#fff6d8'); }
+      const mx = w * 0.7; oval(c, mx, 46, 31, 31, 'rgba(255,240,200,.25)'); oval(c, mx, 46, 22, 22, '#fff2cd'); oval(c, mx - 7, 40, 5, 5, '#ecd2a4'); oval(c, mx + 7, 54, 6, 6, '#ecd2a4'); line(c, [[mx - 5, 25], [mx + 2, 38], [mx - 6, 50], [mx + 3, 66]], '#a77fb4', 2.2);
+      line(c, [[24, 26], [58, 54]], 'rgba(255,244,200,.35)', 6); line(c, [[34, 34], [59, 55]], 'rgba(255,250,225,.9)', 2.4); oval(c, 60, 56, 3.6, 3.6, '#fff');
+      for (const [x, y, k] of [[34, 84, 26], [118, 94, 32], [70, 74, 18]]) for (let q = 0; q < 3; q++) oval(c, x + (q - 1) * k * 0.6, y + (q % 2) * 3, k * 0.6, k * 0.16, 'rgba(255,215,200,.55)');
+      for (const [col, list] of [['#a5729f', [[0, 60, 26], [34, 76, 22], [66, 52, 28], [104, 84, 20], [134, 62, 36]]], ['#5a4180', [[6, 38, 30], [46, 54, 20], [74, 30, 30], [110, 56, 22], [140, 36, 40]]]]) for (const [x, bh, bw] of list) { poly(c, [[x, h], [x, h - bh], [x + bw * 0.4, h - bh - 8], [x + bw * 0.55, h - bh + 2], [x + bw, h - bh], [x + bw, h]], col); if (col === '#5a4180') for (let y = h - bh + 8; y < h - 14; y += 8) for (let q = x + 4; q < x + bw - 5; q += 7) { c.fillStyle = (q * 3 + y) % 11 < 1 ? '#ffd98a' : '#432f66'; c.fillRect(q, y, 3.4, 4.4); } }
+      c.fillStyle = 'rgba(255,255,255,.13)'; poly(c, [[20, h], [70, 0], [96, 0], [46, h]], 'rgba(255,255,255,.13)'); poly(c, [[108, h], [158, 0], [168, 0], [118, h]], 'rgba(255,255,255,.1)');
+      c.restore(); rr(c, 11, 11, w - 22, h - 22, 3, null, '#8a5f50', 1.6);
+      const bar = (x, y, bw, bh) => { c.fillStyle = '#8a5f50'; c.fillRect(x - 1, y - 1, bw + 2, bh + 2); c.fillStyle = '#fff6e2'; c.fillRect(x, y, bw, bh); c.fillStyle = 'rgba(180,130,110,.5)'; c.fillRect(bw > bh ? x : x + bw - 2, bw > bh ? y + bh - 2 : y, bw > bh ? bw : 2, bw > bh ? 2 : bh); };
+      bar(w / 2 - 4, 11, 8, h - 22); bar(11, h * 0.5, w - 22, 7);
+      for (const q of [[[w * 0.12, h * 0.62], [w * 0.36, h * 0.74]], [[w * 0.14, h * 0.75], [w * 0.35, h * 0.61]]]) { line(c, q, '#b99a68', 10); line(c, q, '#f0dfa8', 8); }
+      // 커튼
+      for (const m of [1, -1]) { c.save(); if (m < 0) { c.translate(w, 0); c.scale(-1, 1); } const p = new Path2D(`M4 4L46 4C42 40 30 66 14 ${h * 0.56}L15 ${h * 0.6}C20 ${h * 0.75} 21 ${h * 0.86} 20 ${h - 6}L4 ${h - 6}Z`); c.fillStyle = down(c, 0, h, '#f2a08c', '#dd6f73'); c.fill(p); c.strokeStyle = '#7a3348'; c.lineWidth = 1.4; c.stroke(p); for (const x of [12, 21, 31]) { c.beginPath(); c.moveTo(x, 6); c.quadraticCurveTo(x - 1, h * 0.35, 9, h * 0.55); c.strokeStyle = 'rgba(130,40,70,.45)'; c.lineWidth = 1.4; c.stroke(); } rr(c, 4, h * 0.555, 13, 5, 1.6, SUN, '#8a5a30', 0.9); c.restore(); }
+      rr(c, -2, 1, w + 4, 5, 2.4, '#b9794c', '#5e3340', 1.1);
+    } } }), box([0, 0.98, 1.05, 2, 1.2, 1.14], WOOD),
+      art(0.34, 1.12, 1.14, 0.07, 0.3, (c) => { rr(c, -6, -8, 12, 9, [1, 1, 3, 3], '#d98260', '#6e3340', 1.1); for (const a of [-0.9, -0.3, 0.3, 0.9]) leaf(c, 0, -8, 12, a, '#5fb46a'); }), art(1.62, 1.12, 1.14, 0.06, 0.3, (c) => { bottle(c, -4, 0, '#69bcdc', 17); bottle(c, 5, 1, '#8fcf5f', 13); })],
+  });
 
   add('shelf', { name: '벽 선반', group: 'hang', w: 2, wall: true,
     parts: () => [
@@ -338,9 +121,97 @@
       }),
     ] });
 
-  add('clock', { name: '괘종시계', group: 'hang', wall: true,
-    parts: () => [box([0.24, 1, 1.35, 0.76, 1.14, 2.75], '#a86d4a', { f: { front: (c, w, h) => {
-      oval(c, w / 2, 30, 21, 21, SUN); oval(c, w / 2, 30, 17, 17, '#fff8ea'); line(c, [[w / 2, 30], [w / 2, 18]], INK, 3); line(c, [[w / 2, 30], [w / 2 - 8, 25]], INK, 3);
-      rr(c, 10, 58, w - 20, h - 68, 5, '#5e3a40'); line(c, [[w / 2, 60], [w / 2 + 4, h - 32]], SUN, 3); oval(c, w / 2 + 4, h - 28, 9, 9, SUN);
-    } } })] });
+  add('poster', { name: '포스터', group: 'hang', wall: true,
+    parts: () => [panel([0.06, 1, 1.35, 0.94, 1.02, 2.8], (c, w, h) => {
+      c.save(); c.translate(3, 4); rr(c, 4, 4, w - 8, h * 0.56, 1, 'rgba(60,30,70,.3)'); c.restore(); rr(c, 4, 4, w - 8, h * 0.56, 1, '#fff6e2', '#8a6a5a', 1.3); c.save(); c.beginPath(); c.rect(9, 9, w - 18, h * 0.56 - 22); c.clip(); c.fillStyle = down(c, 9, h * 0.5, '#7fd0ee', '#c9f0ee', '#ffe9b0'); c.fillRect(0, 0, w, h); oval(c, w * 0.68, 24, 9, 9, '#fff6c0'); c.fillStyle = '#4fa8c9'; c.fillRect(0, h * 0.32, w, 20); for (let x = 0; x < w; x += 14) line(c, [[x, h * 0.35], [x + 7, h * 0.35]], '#d8f6f8', 1.6); poly(c, [[20, h * 0.33], [46, h * 0.33], [41, h * 0.37], [25, h * 0.37]], CORAL); poly(c, [[33, h * 0.32], [33, h * 0.17], [47, h * 0.31]], '#fff'); c.restore(); line(c, [[18, h * 0.525], [w - 18, h * 0.525]], '#e8697a', 3); for (const [x, y] of [[4, 4], [w - 14, 3]]) { c.save(); c.translate(x, y); c.rotate(-0.4); c.fillStyle = 'rgba(246,197,86,.85)'; c.fillRect(-4, -2, 16, 7); c.restore(); }
+      for (const [x, y, a, col, k] of [[8, h * 0.64, -0.08, '#a9c6df', 0], [46, h * 0.68, 0.1, '#f7b48c', 1]]) { c.save(); c.translate(x, y); c.rotate(a); rr(c, 2, 3, 32, 38, 1, 'rgba(60,30,70,.25)'); rr(c, 0, 0, 32, 38, 1, '#fffdf6', '#a08a80', 1); c.fillStyle = col; c.fillRect(3, 3, 26, 24); if (k) { oval(c, 16, 18, 7, 6, '#fff3dc'); oval(c, 10, 11, 2.4, 3.6, '#fff3dc'); oval(c, 22, 11, 2.4, 3.6, '#fff3dc'); oval(c, 13.6, 17, 1, 1.2, INK); oval(c, 18.4, 17, 1, 1.2, INK); } else { poly(c, [[3, 27], [12, 13], [19, 22], [24, 16], [29, 27]], '#5f9a72'); oval(c, 23, 9, 3, 3, '#fff6c0'); } oval(c, 16, 0, 2.2, 2.2, CORAL); c.restore(); }
+    })] });
+
+  add('flags', { name: '깃발 장식', group: 'hang', w: 2, wall: true,
+    parts: () => [panel([0, 1, 2.2, 2, 1.02, 3], (c, w) => {
+      const at = (k) => [w * k, 10 + Math.sin(k * Math.PI) * 20]; c.beginPath(); c.moveTo(0, 10); c.quadraticCurveTo(w / 2, 50, w, 10); c.strokeStyle = '#4a2f3c'; c.lineWidth = 2; c.stroke();
+      [CORAL, '#fff3dc', TEAL, SUN, '#7a86cc', '#f2a06e', '#8fcf5f'].forEach((col, i) => { const [x, y] = at(0.08 + i * 0.14), [x2, y2] = at(0.08 + i * 0.14 + 0.1); poly(c, [[x + 2, y + 4], [x2 + 2, y2 + 4], [(x + x2) / 2 + 2, Math.max(y, y2) + 34]], 'rgba(60,30,70,.22)'); c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.lineTo((x + x2) / 2, Math.max(y, y2) + 29); c.closePath(); c.fillStyle = down(c, y, y + 30, lite(col, 0.2), col); c.fill(); c.strokeStyle = dark(col, 0.62); c.lineWidth = 1.4; c.lineJoin = 'round'; c.stroke(); const mx = (x + x2) / 2, my = (y + y2) / 2 + 9; if (i % 3 === 0) oval(c, mx, my, 3.4, 3.4, lite(col, 0.6)); else if (i % 3 === 1) line(c, [[x + 5, my], [x2 - 5, my]], dark(col, 0.25), 2); });
+      for (const x of [2, w - 2]) { oval(c, x, 10, 3.4, 3.4, '#4a2f3c'); oval(c, x, 9.4, 2.2, 2.2, '#cfd6e2'); }
+    })] });
+
+  // ---- 그림 가구 ----
+  // img: assets/web/<이름>.webp(원본 assets/<이름>.png), native: 그림이 바라보는 방향(3 = 오른쪽 앞, 0 = 왼쪽 앞). 반대 방향은 좌우로 뒤집는다.
+  // k: 칸을 채우는 비율, dx/dy: 미세 조정, front: 앉은 주민 앞을 가리는 부분(시트 좌표), glow.px: 빛 위치(시트 좌표)
+  // sit: [[시트의 엉덩이 자리], 깊이(칸 좌표 x+y), 자세, 바라보는 방향]
+  const pic = (id, name, group, native, w, d, o) => {
+    const { sit, ...rest } = o; add(id, { name, group, img: id, native, mirror: true, w, d, ...rest });
+    if (sit) root.Core.CATALOG[id].seats = sit.map(([at, sum, pose = 'sit', dir = native]) => root.Art.seatAt(id, at, sum, pose, dir));
+  };
+  const job = (name, act, more) => ({ name, act, ...more });
+
+  pic('bunk', '이층 침대', 'living', 3, 3, 2, { k: 0.8, sit: [[[745, 470], 2.6, 'lie']], glow: { px: [1000, 640], r: 60, color: '#ffc468' }, lines: ['위층은 내 자리', '이불 말려야지', '오늘도 무사히'],
+    front: [[[305, 455], [340, 485], [575, 585], [605, 590], [605, 690], [705, 640], [705, 545], [1060, 385], [1060, 350], [1095, 350], [1120, 1000], [580, 1205], [305, 1080]]] });
+  pic('cot', '간이 침대', 'living', 3, 2, 1, { sit: [[[712, 738], 1.7, 'lie']], lines: ['접으면 쏙 들어가', '잠깐만 누울까', '모포 개야지'] });
+  pic('sofa', '낡은 소파', 'living', 3, 2, 1, { soft: true, sit: [[[196, 372], 1.9], [[248, 344], 1.3]], front: [[[50, 355], [105, 352], [143, 392], [147, 472], [55, 445]]], lines: ['기운 데가 또 터졌네', '여기가 제일 폭신해'] });
+  pic('diner', '식탁 세트', 'living', 3, 2, 2, { k: 0.98, table: true, sit: [[[413, 303], 1.5], [[549, 299], 1.5, 'sit', 0]], lines: ['오늘 저녁은 뭘까', '똑같이 나누기', '식탁 닦아야지'],
+    front: [[[361, 330], [489, 265], [574, 309], [574, 318], [568, 400], [450, 462], [440, 460], [368, 388]]] });
+  pic('chair', '학교 의자', 'living', 3, 1, 1, { k: 0.6, sit: [[[186, 362], 1.15]], lines: ['교실에서 가져왔어', '삐걱거리네'] });
+  pic('cushions', '좌식 쿠션', 'living', 3, 2, 2, { lines: ['뒹굴거리기 좋아', '차 한잔할까', '쿠션이 남네'] });
+  pic('nightstand', '협탁', 'living', 3, 1, 1, { k: 0.72, job: job('서랍 정리', null), lines: ['성냥은 여기 있고', '서랍이 뻑뻑해'] });
+  pic('kitchen', '조리대', 'living', 3, 2, 1, { job: job('요리', 'ladle', { cost: { food: 1, water: 1 }, meal: true }), glow: { px: [690, 340], r: 46, color: '#ff9a4a' }, lines: ['수프 냄새다!', '소금은 아껴 쓰자', '곧 밥이야!'] });
+  pic('pantry', '통조림 선반', 'living', 0, 2, 1, { k: 0.86, stores: 'food', job: job('식량 확인', 'list'), lines: ['통조림 열두 개', '콩, 옥수수, 또 콩', '사흘은 끄떡없어'] });
+  pic('fridge', '고물 냉장고', 'living', 0, 1, 1, { k: 0.92, stores: 'food', job: job('식량 확인', 'list'), lines: ['달걀이 세 개!', '누가 잼 먹었어?', '문 꼭 닫기'] });
+  pic('crate', '식량 자루와 상자', 'living', 3, 1, 1, { stores: 'food', job: job('식량 확인', 'list'), lines: ['감자는 넉넉해', '밀가루 한 포대', '사흘은 끄떡없어'] });
+  pic('bottles', '물통 더미', 'living', 3, 1, 1, { stores: 'water', job: job('물 나누기', 'cup'), lines: ['한 병씩이야', '뚜껑 꼭 닫기', '아껴 마시자'] });
+  pic('shower', '샤워 부스', 'living', 0, 2, 2, { k: 0.7, job: job('샤워 준비', 'cup', { cost: { water: 1 } }), lines: ['딱 3분만!', '오늘은 따뜻한 물이야', '비누 어디 갔지'] });
+  pic('bookshelf', '책장', 'living', 3, 2, 1, { k: 0.86, job: job('책 고르기', 'book'), lines: ['옛날 지도다', '바다는 이렇게 생겼대', '다음 권을 찾자'] });
+  pic('stove', '드럼통 난로', 'living', 3, 1, 1, { k: 0.74, round: true, job: job('불 살피기', 'cup'), glow: { px: [955, 785], r: 95, color: '#ff8a3c' }, lines: ['따뜻하다…', '고구마 다 익었나', '장작 하나만 더'] });
+  pic('monstera', '화분 모음', 'living', 3, 1, 1, { round: true, job: job('잎 닦기', 'water'), lines: ['잎이 또 났어', '안녕, 초록 친구', '숲이 있었대'] });
+  pic('laundry', '빨래줄', 'living', 0, 2, 1, { job: job('빨래 널기', null), lines: ['햇볕 냄새 난다', '양말 한 짝이 없어', '다 말랐다!'] });
+  pic('rug', '조각보 러그', 'living', 3, 3, 3, { k: 0.95, dy: 7, flat: true });
+
+  pic('redsofa', '빨간 3인 소파', 'living', 3, 3, 1, { k: 0.98, soft: true, sit: [[[168, 792], 2.9], [[240, 762], 2.2], [[306, 734], 1.5]], front: [[[45, 765], [105, 752], [150, 795], [156, 870], [55, 850]]], lines: ['셋이 앉아도 넉넉해', '쿠션 내 거야', '여기서 잠들 것 같아'] });
+  pic('armchair', '안락의자와 발받침', 'living', 3, 2, 2, { k: 0.82, soft: true, sit: [[[532, 768], 1.9]], front: [[[425, 735], [475, 728], [520, 765], [522, 850], [435, 815]]], lines: ['발 뻗고 쉬자', '오 분만 더'] });
+  pic('beanbags', '빈백 두 개', 'living', 3, 2, 2, { k: 0.85, soft: true, sit: [[[806, 760], 1.6], [[922, 806], 2.6]], lines: ['푹 꺼진다', '일어나기 싫어'] });
+  pic('hammock', '해먹', 'living', 3, 3, 2, { k: 0.88, sit: [[[1212, 742], 2.6, 'lie']], lines: ['흔들흔들', '바닷가 같아', '떨어지지 않게 조심'] });
+  pic('locker', '사물함', 'living', 3, 2, 1, { k: 0.95, job: job('사물함 정리', 'list'), lines: ['내 칸은 두 번째', '체육복이 아직 있네', '비밀번호 까먹었다'] });
+  pic('blackboard', '작전 칠판', 'living', 3, 2, 1, { job: job('작전 짜기', null), lines: ['이쪽 길은 막혔어', '내일은 북쪽이야', '분필 아껴 쓰기'] });
+  pic('schooldesk', '교실 책상', 'living', 3, 2, 2, { k: 0.72, job: job('낙서 구경', null), lines: ['누가 이름 써 놨네', '여기 창가 자리였는데', '숙제는 없다!'] });
+  pic('podium', '교탁', 'living', 3, 1, 1, { k: 0.86, job: job('일지 쓰기', 'list'), lines: ['출석 부릅니다', '오늘도 전원 무사', '일지 써야지'] });
+  pic('bicycle', '세워 둔 자전거', 'living', 3, 3, 2, { k: 0.86, job: job('자전거 닦기', 'hammer'), lines: ['바람이 빠졌네', '언젠가 바다까지', '바구니에 꽃 넣을까'] });
+  pic('bakery', '빵 진열장', 'living', 3, 3, 1, { k: 0.9, stores: 'food', job: job('빵 고르기', 'list'), lines: ['갓 구운 냄새!', '딸기빵은 하나씩만', '식빵 끝은 내 거'] });
+  pic('plushpile', '인형과 쿠션 더미', 'living', 3, 3, 3, { k: 0.72, lines: ['곰돌이 대장님', '다 같이 앉아 있네', '포근해…'] });
+
+  // ---- 전력 ---- make: 만드는 양(초당), store: 저장량, use: 쓰는 양. screen: 꺼지면 어두워지는 부분(시트 좌표)
+  pic('bikegen', '자전거 발전기', 'work', 3, 2, 2, { k: 0.92, pedal: 4, sit: [[[238, 247], 2.4, 'pedal', 0]], lines: ['오늘은 내가 밟을게'] });
+  pic('solar', '태양광 패널', 'work', 3, 3, 2, { k: 0.94, make: 0.8, job: job('패널 닦기', 'hammer'), lines: ['먼지만 닦아도 다르네', '해야, 고마워'] });
+  pic('wind', '고철 풍력 발전기', 'work', 3, 2, 2, { k: 0.86, round: true, make: 0.7, gust: true, job: job('날개 점검', 'hammer'), lines: ['바람 좋다!', '드럼통이 이렇게 되다니', '덜컹덜컹 잘 돈다'] });
+  pic('battery', '축전지 선반', 'work', 0, 2, 1, { k: 0.92, store: 60, job: job('축전지 점검', 'hammer'), lines: ['눈금이 올라간다', '전선 조심', '밤새 버티겠어'] });
+  pic('desk', '컴퓨터 책상', 'work', 3, 2, 1, { use: 0.5, screen: [[[178, 672], [236, 648], [236, 706], [178, 734]], [[108, 672], [140, 668], [146, 692], [114, 700]]], glow: { px: [207, 692], r: 48, color: '#58d8a0' }, job: job('기록 남기기', 'list'), lines: ['오늘의 일기, 맑음', '아직 켜지네!', '사진을 정리해 뒀어'] });
+  pic('laptop', '노트북 탁자', 'work', 3, 2, 1, { k: 0.95, use: 0.3, screen: [[[568, 654], [637, 685], [619, 740], [555, 706]]], glow: { px: [595, 696], r: 44, color: '#8fdcff' }, job: job('지도 살피기', 'list'), lines: ['지도 파일 찾았다', '배터리 몇 퍼센트야?', '커피 쏟지 말기'] });
+  pic('tv', '텔레비전과 게임기', 'living', 3, 2, 2, { k: 0.86, use: 0.5, screen: [[[846, 712], [919, 674], [919, 746], [846, 784]]], glow: { px: [882, 728], r: 62, color: '#d8b0ff' }, job: job('게임', null), lines: ['한 판만 더!', '최고 기록이다', '이번엔 내 차례'] });
+  pic('coffee', '커피 카운터', 'living', 3, 2, 1, { use: 0.4, screen: [[[1198, 622], [1266, 622], [1272, 722], [1198, 728]], [[1096, 696], [1152, 690], [1154, 770], [1098, 776]]], glow: { px: [1211, 706], r: 26, color: '#ff8a5a' }, job: job('커피 내리기', 'cup', { cost: { water: 1 } }), lines: ['향 좋다', '한 잔씩 돌리자', '마지막 원두야'] });
+  pic('vending', '음료 자판기', 'living', 3, 2, 1, { k: 0.94, use: 0.5, screen: [[[230, 186], [328, 158], [328, 306], [230, 340]], [[336, 192], [358, 186], [358, 250], [336, 256]]], glow: { px: [280, 250], r: 78, color: '#bfe8ff' }, job: job('음료 뽑기', null), lines: ['딸깍, 나왔다!', '동전이 아직 되네', '포도 맛 남았어?'] });
+  pic('cooler', '냉장 음료 진열장', 'living', 3, 1, 1, { use: 0.5, screen: [[[238, 662], [340, 618], [340, 872], [238, 908]]], glow: { px: [290, 765], r: 70, color: '#c8f0ff' }, job: job('음료 채우기', 'list'), lines: ['시원하다!', '뒷줄부터 채우기', '문 오래 열지 말기'] });
+  pic('claw', '인형뽑기', 'living', 0, 2, 2, { k: 0.64, use: 0.5, screen: [[[1048, 172], [1165, 222], [1165, 362], [1048, 306]], [[1172, 222], [1262, 172], [1262, 326], [1172, 362]]], glow: { px: [1150, 270], r: 72, color: '#ffd0e0' }, job: job('인형 뽑기', null), lines: ['조금만 더 왼쪽!', '아깝다…', '곰돌이 구출 작전'] });
+
+  pic('workbench', '작업대', 'work', 3, 2, 1, { job: job('수리', 'hammer', { cost: { parts: 1 } }), lines: ['라디오 고쳐 볼까', '나사 하나가 없네', '거의 다 됐어!'] });
+  pic('partshelf', '부품 선반', 'work', 3, 2, 1, { k: 0.86, stores: 'parts', job: job('부품 정리', 'list'), lines: ['나사는 크기별로', '건전지 찾았다', '이 상자는 뭐지?'] });
+  pic('scrap', '자재 더미', 'work', 3, 3, 2, { k: 0.95, stores: 'parts', job: job('자재 고르기', 'hammer'), lines: ['이건 아직 쓸 만해', '판자는 이쪽으로', '보물이다!'] });
+  pic('generator', '덜덜 발전기', 'work', 3, 2, 1, { make: 1.2, job: job('발전기 점검', 'hammer'), lines: ['오늘도 잘 돈다', '덜덜덜덜', '불 안 꺼지게 부탁해'] });
+  pic('planter', '텃밭 상자', 'work', 3, 2, 2, { k: 0.95, job: job('텃밭 가꾸기', 'water', { cost: { water: 1 }, gain: { food: 2 } }), lines: ['물 줄 시간이야', '싹이 났어!', '당근아 힘내'] });
+  pic('tank', '물탱크', 'work', 3, 1, 1, { stores: 'water', job: job('빗물 받기', 'water', { gain: { water: 1 } }), lines: ['빗물이 모였네', '새는 데는 없네', '한 컵만 마실게'] });
+  pic('radio', '무전 책상', 'work', 3, 2, 1, { k: 0.92, job: job('무전 듣기', 'list'), glow: { px: [425, 690], r: 34, color: '#ffd27a' }, lines: ['여기는 달그락, 응답해', '치직… 누구 있어요?', '북쪽은 비가 온대'] });
+  pic('barrow', '손수레', 'work', 3, 2, 1, { stores: 'parts', job: job('짐 싣기', 'list'), lines: ['바퀴에 기름칠해야지', '한 번에 다 옮기자', '영차!'] });
+
+  pic('barricade', '책걸상 바리케이드', 'guard', 3, 4, 2, { k: 0.98, job: job('바리케이드 보강', 'hammer', { cost: { parts: 1 } }), lines: ['3학년 책상까지 다 썼어', '흔들리면 끈으로 묶자', '이 정도면 못 넘어와'] });
+  pic('fence', '판자 울타리', 'guard', 3, 2, 1, { job: job('울타리 보강', 'hammer', { cost: { parts: 1 } }), lines: ['못이 빠졌네', '틈으로 바람이 들어와', '한 장 더 덧대자'] });
+  pic('sandbag', '모래주머니', 'guard', 3, 2, 1, { job: job('모래주머니 쌓기', 'list'), lines: ['하나만 더 쌓자', '허리가 삐끗했어', '낮잠 자기 딱 좋은데'] });
+  pic('wire', '가시철조망', 'guard', 3, 2, 1, { job: job('철조망 점검', 'hammer'), lines: ['소매 조심!', '깡통 방울 이상 없음', '여기는 못 지나와'] });
+  pic('gunrack', '총기 거치대', 'guard', 3, 2, 1, { k: 0.95, job: job('총기 손질', 'list'), lines: ['손질은 매일매일', '안전장치 확인!', '제자리에 걸어 둬'] });
+  pic('supplies', '보급품 더미', 'guard', 3, 2, 2, { k: 0.8, job: job('보급품 확인', 'list'), lines: ['구급상자 이상 없음', '기름통은 두 개', '비상용은 건드리지 말기'] });
+  pic('tower', '감시대', 'guard', 3, 2, 2, { k: 0.9, sit: [[[1170, 340], 2.2, 'guard']], lines: ['높은 데가 좋아'],
+    front: [[[1186, 292], [1202, 300], [1202, 222], [1118, 205], [1118, 180], [1204, 143], [1298, 180], [1290, 212], [1220, 250], [1220, 290], [1290, 250], [1302, 322], [1212, 372], [1186, 350]]] });
+
+  // 벽걸이. 벽면에 그대로 붙인다. [x, 아래 높이, 너비, 높이]
+  const hang = (id, name, img, w, [x, z, pw, ph], o = {}) => add(id, { name, group: 'hang', w, wall: true, pic: true, ...o, parts: () => [panel([x, 1, z, x + pw, 1.02, z + ph], (c, W, H) => { if (!o.bare) { c.fillStyle = 'rgba(50,28,30,.2)'; c.fillRect(5, 7, W, H); } root.Art.pic(c, img, 0, 0, W, H); })] });
+  hang('boarded', '판자 막은 창문', 'boarded', 2, [0.12, 1.1, 1.76, 1.97]);
+  hang('map', '작전 게시판', 'cork', 2, [0.06, 1.3, 1.88, 1.4]);
+  hang('clock', '벽시계', 'clock', 1, [0.12, 2, 0.76, 0.76], { bare: true });
+  hang('bulbs', '전구 줄', 'bulbs', 3, [0, 2.1, 3, 1.62], { bare: true });
 })(globalThis);
