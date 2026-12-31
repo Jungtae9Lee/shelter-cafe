@@ -96,6 +96,9 @@
     }
     if (moving && (!drag.ok || !solid(moving))) { g.globalAlpha = drag.ok ? 1 : 0.6; put(moving, 0); along.forEach((r) => put(r, CATALOG[moving.type].surface)); g.globalAlpha = 1; }
 
+    // 고른 가구가 다른 가구 뒤에 가려져도 비쳐 보이게 한다
+    const chosen = ui && !moving && selected && ents.find((e) => e.it && e.it.id === selected && !e.people.length); if (chosen) { g.globalAlpha = 0.6; put(chosen.it); g.globalAlpha = 1; }
+
     solids.forEach((i) => A.drawGlow(g, i, calm.matches ? 0 : clock, zOf(i)));
 
     // 말풍선은 확대율과 무관하게 같은 크기
