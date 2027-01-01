@@ -76,7 +76,7 @@
     const list = items().filter((i) => (!moving || (i.id !== moving.id && !along.some((r) => r.id === i.id))) && shown(i));
     const walls = list.filter((i) => CATALOG[i.type].wall), flats = list.filter((i) => CATALOG[i.type].flat), solids = list.filter((i) => solid(i));
     if (ui && (moving || selected)) grid(g, moving || byId(selected));
-    [...walls, ...flats].forEach((i) => put(i, 0)); walls.forEach((i) => { if (i.type === 'window' || i.type === 'boarded') A.drawBeam(g, i); });
+    [...walls, ...flats].forEach((i) => put(i, 0)); walls.forEach((i) => { if (i.type === 'boarded') A.drawBeam(g, i); });
     solids.forEach((i) => { if (!zOf(i)) A.shadow(g, i); });
     if (ui && selected && !moving) mark(g, byId(selected), '#ffd15c', 0.9);
     if (moving) mark(g, moving, drag.ok ? '#6fe0b0' : '#ff6b7d', 0.75);
@@ -354,7 +354,7 @@
     } else if (tab === 'theme' && !theme) for (const [id, s] of Object.entries(C.SETS)) { // 테마 목록. 누르면 그 세트의 가구가 나온다
       const b = card(s.name, (g) => itemThumb(g, s.cover)); b.dataset.theme = id; b.onclick = () => { theme = id; renderCards(); };
     } else { if (tab === 'theme') { const b = document.createElement('button'); b.type = 'button'; b.className = 'back'; b.dataset.theme = ''; b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><strong></strong><span>테마 목록</span>'; b.querySelector('strong').textContent = C.SETS[theme].name; b.onclick = () => { theme = null; renderCards(); }; box.append(b); }
-     for (const [type, d] of Object.entries(CATALOG).sort((a, b) => !(a[1].img || a[1].pic) - !(b[1].img || b[1].pic))) if (tab === 'theme' ? d.set === theme : d.group === tab) { const b = card(d.name, (g) => itemThumb(g, type)); b.dataset.type = type; cardInput(b, type); } }
+     for (const [type, d] of Object.entries(CATALOG)) if (tab === 'theme' ? d.set === theme : d.group === tab) { const b = card(d.name, (g) => itemThumb(g, type)); b.dataset.type = type; cardInput(b, type); } }
   }
   // 위로 끌면 가구를 꺼내고, 옆으로 밀면 목록이 넘어간다(touch-action: pan-x).
   function cardInput(b, type) {

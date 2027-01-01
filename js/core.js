@@ -15,20 +15,22 @@
   // door: 뒷벽(rot 0은 오른쪽 벽, rot 3은 왼쪽 벽)의 pos 칸. 문 앞 칸은 늘 비워 둔다. to: 'out'은 바깥.
   const ZONES = [
     { id: 'living', name: '생활 구역', wall: 'cream', floor: 'wood', doors: [{ rot: 0, pos: 15, to: 'work' }], layout: [
-      // 오른쪽 뒷벽: 책, 부엌, 욕실
-      ['bookshelf', 0, 0, 0], ['pantry', 2, 0, 0], ['fridge', 4, 0, 0], ['kitchen', 5, 0, 0], ['coffee', 7, 0, 0], ['bakery', 9, 0, 0], ['cooler', 12, 0, 0], ['shower', 13, 0, 0],
-      // 왼쪽 뒷벽: 침실
-      ['bunk', 0, 1, 3], ['bunk', 0, 4, 3], ['nightstand', 0, 7, 3], ['bunk', 0, 8, 3], ['cot', 0, 11, 3], ['vending', 0, 13, 3], ['stove', 0, 15, 3], ['nightstand', 2, 2, 3],
-      // 식사 자리
-      ['rug', 4, 3, 0], ['diner', 4, 3, 3], ['crate', 7, 4, 3], ['bottles', 12, 5, 3],
-      // 차 모임
-      ['rug', 8, 2, 0], ['teatable', 9, 3, 3], ['wicker', 8, 3, 3], ['wicker', 10, 2, 0], ['teapot', 9, 4, 0], ['cookies', 10, 3, 3], ['wildflower', 9, 3, 3], ['monstera', 3, 6, 3],
-      // 거실
-      ['rug', 4, 10, 0], ['redsofa', 3, 10, 3], ['sofa', 4, 9, 0], ['stove', 3, 9, 3], ['nightstand', 3, 13, 3], ['tv', 7, 7, 0], ['rug', 7, 10, 0], ['armchair', 7, 10, 3], ['beanbags', 9, 12, 0], ['bookshelf', 10, 9, 3], ['monstera', 6, 9, 3],
-      // 놀이터와 빨래
-      ['laundry', 12, 3, 0], ['claw', 14, 3, 0], ['plushpile', 13, 6, 3], ['hammock', 12, 9, 0], ['monstera', 15, 10, 3],
-      // 통나무 자리와 축제
-      ['logtable', 12, 13, 3], ['logchair', 11, 13, 3], ['logchair', 13, 12, 0], ['cancake', 12, 14, 3], ['ironstove', 15, 12, 0], ['logcabinet', 10, 6, 0], ['planktree', 3, 14, 3], ['gifts', 5, 14, 3], ['bunting', 6, 14, 0], ['photoline', 3, 8, 0],
+      // 침실: 왼쪽 뒷벽의 이층 침대 세 개와 맞은편 간이 침대
+      ['bunk', 0, 0, 3], ['bunk', 0, 3, 3], ['bunk', 0, 6, 3], ['nightstand', 0, 9, 3], ['rug', 2, 1, 0], ['cot', 3, 2, 3], ['nightstand', 3, 4, 3], ['cot', 3, 5, 3],
+      // 주방: 오른쪽 뒷벽의 조리대 줄과 가운데 조리 탁자
+      ['pantry', 2, 0, 0], ['fridge', 4, 0, 0], ['kitchen', 5, 0, 0], ['kitchen', 7, 0, 0], ['coffee', 9, 0, 0], ['bakery', 11, 0, 0], ['cooler', 14, 0, 0],
+      ['logcabinet', 5, 2, 0], ['logcabinet', 7, 2, 0], ['cookies', 5, 2, 3], ['teapot', 8, 2, 0], ['crate', 4, 2, 3], ['bottles', 9, 2, 3],
+      // 식당: 식탁과 둥근 탁자
+      ['rug', 4, 4, 0], ['diner', 5, 4, 3], ['rug', 7, 3, 0], ['teatable', 8, 4, 3], ['wicker', 7, 4, 3], ['wicker', 8, 3, 0], ['wicker', 9, 3, 0], ['wildflower', 8, 4, 3], ['teapot', 9, 5, 0], ['monstera', 10, 4, 3],
+      // 씻는 곳: 샤워, 드럼통 욕조, 수건과 빨래
+      ['shower', 12, 2, 0], ['drumbath', 12, 4, 3], ['towelrack', 14, 2, 3], ['laundry', 14, 4, 3], ['clothscreen', 11, 4, 3], ['bottles', 16, 1, 3], ['washtub', 16, 2, 0], ['tank', 16, 6, 3], ['crate', 16, 7, 3],
+      // 거실: 소파, 텔레비전, 쿠션
+      ['stove', 3, 7, 3], ['nightstand', 4, 7, 3], ['sofa', 5, 7, 0], ['tv', 8, 7, 0], ['redsofa', 3, 8, 3], ['rug', 4, 8, 0], ['rug', 7, 8, 0], ['cushions', 5, 9, 3], ['beanbags', 8, 9, 3],
+      ['nightstand', 3, 11, 3], ['armchair', 5, 12, 3], ['rug', 4, 11, 0], ['plushpile', 7, 11, 3], ['bunting', 5, 14, 0], ['neon', 8, 14, 0],
+      // 사물함과 겨울 난로, 트리
+      ['vending', 0, 10, 3], ['locker', 0, 12, 3], ['locker', 0, 14, 3], ['chair', 2, 10, 3], ['ironstove', 2, 11, 3], ['planktree', 2, 13, 3], ['gifts', 4, 14, 3],
+      // 전기 설비와 오락 기계
+      ['battery', 11, 7, 0], ['battery', 13, 7, 0], ['generator', 11, 8, 3], ['server', 12, 8, 0], ['pcdesk', 13, 8, 0], ['bikegen', 13, 9, 3], ['arcade', 11, 11, 3], ['hammock', 13, 11, 3], ['claw', 11, 13, 0], ['monstera', 8, 16, 3], ['fieldradio', 9, 16, 3], ['binocular', 16, 12, 3],
       // 방어선: 바깥에 드러난 앞쪽 두 변(y=17, x=17)을 끊김 없이 두른다
       ['tower', 0, 16, 0], ['sandbag', 2, 17, 0], ['barricade', 4, 16, 0], ['fence', 8, 17, 0], ['wire', 10, 17, 0], ['sandbag', 12, 17, 0], ['fence', 14, 17, 0], ['tower', 16, 16, 3],
       ['fence', 17, 0, 3], ['sandbag', 17, 2, 3], ['wire', 17, 4, 3], ['fence', 17, 6, 3], ['barricade', 16, 8, 3], ['sandbag', 17, 12, 3], ['wire', 17, 14, 3],
@@ -215,16 +217,17 @@
   const RES = { food: '식량', water: '물', parts: '부품' };
   const MAX_STOCK = 20;
 
+  const VERSION = 4; // 4: 생활 구역 기본 배치를 새로 짰다
   function defaultState() {
     let id = 0;
-    return { v: 3, stock: { food: 8, water: 8, parts: 5 }, power: 70, zones: ZONES.map((z) => ({ id: z.id, wall: z.wall, floor: z.floor,
+    return { v: VERSION, stock: { food: 8, water: 8, parts: 5 }, power: 70, zones: ZONES.map((z) => ({ id: z.id, wall: z.wall, floor: z.floor,
       items: z.layout.map(([type, x, y, rot]) => ({ id: ++id, type, x, y, rot })) })) };
   }
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   // 10x10칸이던 버전(v2 이하)의 기본 배치. 손대지 않았으면 새 기본 배치로 바꾸고, 직접 꾸민 구역은 옮겨 온다.
   const OLD_N = 10, OLD_DEFAULTS = { living: [2671061024, 1932971398], work: [4027529082, 3475291255] };
-  const V3_DEFAULTS = { living: [3031980865], work: [2532166240] }; // 18x18칸이 된 뒤의 지난 기본 배치
+  const V3_DEFAULTS = { work: [2532166240] }; // 18x18칸이 된 뒤의 지난 작업 구역 기본 배치
   function signature(z) { const t = z.items.map((i) => i && [i.type, i.x, i.y, i.rot].join()).sort().join('|'); let k = 5381; for (let i = 0; i < t.length; i++) k = (k * 33 + t.charCodeAt(i)) >>> 0; return k; }
   // 예전 방 안에 있던 가구만 받는다. 앞쪽 가장자리의 방어 가구는 새 가장자리로 밀어낸다.
   function widen(it) {
@@ -235,10 +238,11 @@
   }
 
   // 저장 데이터가 깨졌거나 겹쳐 있어도 유효한 배치만 살린다. 나중에 생긴 구역은 기본 배치로 채운다.
-  // fresh: 손대지 않은 지난 기본 배치를 새 기본 배치로 바꾼다(보관함에 일부러 넣어 둔 배치는 그대로 둔다)
+  // 목록에서 사라진 가구는 버린다.
+  // fresh: 4판 전의 저장이면 생활 구역은 꾸몄더라도 새 기본 배치로 바꾸고, 작업 구역은 손대지 않은 지난 기본 배치만 바꾼다(보관함에 일부러 넣어 둔 배치는 그대로 둔다)
   function sanitize(s, fresh = false) {
     if (!s || typeof s !== 'object' || !Array.isArray(s.zones)) return null;
-    const out = defaultState(), old = s.v !== 3;
+    const out = defaultState(), old = ![3, 4].includes(s.v), renew = fresh && s.v !== VERSION;
     let id = 0;
     for (const k of Object.keys(RES)) { const v = s.stock && s.stock[k]; if (Number.isFinite(v)) out.stock[k] = Math.max(0, Math.min(MAX_STOCK, Math.round(v))); }
     if (Number.isFinite(s.power)) out.power = Math.max(0, Math.min(100, s.power));
@@ -246,7 +250,7 @@
       const z = s.zones.find((q) => q && q.id === base.id && Array.isArray(q.items));
       if (!z || (old && OLD_DEFAULTS[base.id].includes(signature(z)))) return { ...base, items: base.items.map((it) => ({ ...it, id: ++id })) };
       const r = { id: base.id, wall: has(WALLS, z.wall) ? z.wall : base.wall, floor: has(FLOORS, z.floor) ? z.floor : base.floor, items: [] };
-      if (fresh && !old && V3_DEFAULTS[base.id].includes(signature(z))) return { ...r, items: base.items.map((it) => ({ ...it, id: ++id })) };
+      if (renew && (base.id === 'living' || !old && V3_DEFAULTS.work.includes(signature(z)))) return { ...r, items: base.items.map((it) => ({ ...it, id: ++id })) };
       const homeless = [];
       for (const q of z.items) {
         if (!q || !has(CATALOG, q.type) || ![q.x, q.y, q.rot].every(Number.isInteger) || q.rot < 0 || q.rot > 3) continue;
@@ -269,7 +273,11 @@
     constructor(storage) { this.s = storage; }
     read(k) { try { return JSON.parse(this.s.get(k)); } catch { return null; } }
     write(k, v) { try { this.s.set(k, JSON.stringify(v)); return true; } catch { return false; } }
-    loadCurrent() { return sanitize(this.read('iso-cafe.current'), true); }
+    loadCurrent() {
+      const raw = this.read('iso-cafe.current'), s = sanitize(raw, true);
+      if (s && raw.v !== VERSION) this.write('iso-cafe.before-v4', raw); // 바꾸기 전 배치의 원본. 화면에는 나오지 않는다
+      return s;
+    }
     saveCurrent(state) { return this.write('iso-cafe.current', state); }
     slots() {
       const raw = this.read('iso-cafe.slots');

@@ -1,4 +1,4 @@
-// 모든 그림을 캔버스 도형으로 직접 그린다. 외부 이미지는 쓰지 않는다.
+// 가구는 assets/의 그림을 쓰고, 방과 배경, 주민의 소품만 캔버스 도형으로 그린다.
 (function (root) {
   'use strict';
   const C = root.Core, { HW, HH, ZP, N, WALL, project } = C;
@@ -113,31 +113,14 @@
       if (p.f.top) onFace(c, b, 'T', p.f.top);
     }
   }
-  function drawCyl(c, p, b) {
-    const cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, r = (b[3] - b[0]) / 2, rx = r * Math.SQRT2 * HW, ry = rx / 2;
-    const [sx, sb] = project(cx, cy, b[2]), st = sb - (b[5] - b[2]) * ZP, col = p.c, ol = dark(col, 0.72);
-    const g = c.createLinearGradient(sx - rx, 0, sx + rx, 0);
-    [[0, dark(col, 0.12)], [0.12, lite(col, 0.12)], [0.24, lite(col, 0.55)], [0.34, lite(col, 0.2)], [0.6, col], [0.86, dark(col, 0.42)], [1, dark(col, 0.26)]].forEach((q) => g.addColorStop(...q));
-    c.beginPath(); c.ellipse(sx, sb, rx, ry, 0, 0, Math.PI); c.lineTo(sx - rx, st); c.ellipse(sx, st, rx, ry, 0, Math.PI, 0); c.closePath();
-    c.fillStyle = g; c.fill(); c.strokeStyle = ol; c.lineWidth = 2; c.stroke();
-    (p.bands || []).forEach((z) => { for (const [dy, k, w] of [[0, dark(col, 0.5), 3.2], [-1.8, lite(col, 0.45), 1.1]]) { c.beginPath(); c.ellipse(sx, sb - z * ZP + dy, rx - 0.6, ry, 0, 0, Math.PI); c.strokeStyle = k; c.lineWidth = w; c.stroke(); } });
-    c.beginPath(); c.ellipse(sx, st, rx, ry, 0, 0, 7); c.fillStyle = p.top || lite(col, 0.38); c.fill(); c.strokeStyle = ol; c.lineWidth = 1.4; c.stroke();
-    if (rx > 9) { c.beginPath(); c.ellipse(sx, st + 0.6, rx - 2.4, ry - 1.6, 0, 0.2, Math.PI - 0.2); c.strokeStyle = 'rgba(255,248,230,.5)'; c.lineWidth = 1.1; c.stroke(); }
-    if (p.deco) { c.save(); c.translate(sx, sb); p.deco(c, rx, sb - st); c.restore(); }
-  }
   // 좌표는 [x0,y0,z0,x1,y1,z1] 로컬 칸 단위
-  const box = (b, c, o = {}) => ({ b, c, ...o });
-  const cyl = (x, y, r, z0, z1, c, o = {}) => ({ b: [x - r, y - r, z0, x + r, y + r, z1], c, cyl: true, ...o });
-  const art = (x, y, z, r, h, draw, o = {}) => ({ b: [x - r, y - r, z, x + r, y + r, z + h], draw, ...o }); // 바닥점에 세우는 그림
   // 투명한 판: 앞뒤에서 보이는 그림만 있다(철망, 거치된 물건 등)
   const panel = (b, draw) => ({ b, c: '#000000', ghost: true, f: { front: draw, back: (c, w, h) => { c.translate(w, 0); c.scale(-1, 1); draw(c, w, h); } } });
-  const legs = (w, d, h, c, i = 0.08, t = 0.09) => [[i, i], [w - i - t, i], [i, d - i - t], [w - i - t, d - i - t]].map(([x, y]) => box([x, y, 0, x + t, y + t, h], c));
 
   // ---- 가구 재료 ----
-  const WOOD = '#c98a56', PALE = '#e6b980', STEEL = '#8fa3b5', CORAL = '#e8697a', TEAL = '#3f9f93', SUN = '#f6c556';
+  const CORAL = '#e8697a', TEAL = '#3f9f93', SUN = '#f6c556';
   // 판자 이음새: 어두운 틈, 밝은 윗모서리, 못
   const grain = (c, w, h) => { for (let y = 25; y < h - 6; y += 28) { c.fillStyle = 'rgba(70,26,44,.5)'; c.fillRect(0, y, w, 2.2); c.fillStyle = 'rgba(255,240,210,.28)'; c.fillRect(0, y + 2.2, w, 1.3); } if (w > 60 && h > 40) for (let y = 13; y < h; y += 28) for (const x of [7, w - 7]) { oval(c, x, y, 1.9, 1.9, '#4a2f3c'); oval(c, x - 0.6, y - 0.6, 0.7, 0.7, '#e6cda0'); } };
-  const patch = (col) => (c, w, h) => { rr(c, w * 0.6, h * 0.25, 26, 26, 3, col); c.setLineDash([5, 4]); rr(c, w * 0.6 + 3, h * 0.25 + 3, 20, 20, 2, null, '#fff8ea', 2); c.setLineDash([]); };
 
   function leaf(c, x, y, len, a, col) {
     c.save(); c.translate(x, y); c.rotate(a);
@@ -145,45 +128,9 @@
     c.fillStyle = col; c.fill(); c.strokeStyle = dark(col, 0.3); c.lineWidth = 0.9; c.stroke();
     c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -len * 0.75); c.stroke(); c.restore();
   }
-  function tomato(c) {
-    line(c, [[0, 0], [0, -36]], '#a97b4d', 2);
-    [[-0.9, 17, -8], [0.9, 17, -10], [-0.7, 16, -20], [0.8, 15, -22], [-0.3, 14, -30], [0.4, 13, -30]].forEach(([a, l, y], i) => leaf(c, 0, y, l, a, i % 2 ? '#4fae62' : '#3c9457'));
-    [[-8, -12], [8, -17], [-3, -25]].forEach(([x, y]) => { oval(c, x, y, 4.3, 4, '#ee5a4f'); oval(c, x - 1.2, y - 1.4, 1.2, 0.9, '#ffc9b8'); });
-  }
-  function lettuce(c) {
-    for (const [a, l] of [[-1.2, 15], [1.2, 15], [-0.7, 17], [0.7, 17], [0, 16]]) leaf(c, 0, 0, l, a, a ? '#8fcf5f' : '#b7e07d');
-  }
-  function carrotTop(c) { for (const a of [-0.6, -0.25, 0.15, 0.5]) leaf(c, 0, 0, 20, a, '#5fb46a'); oval(c, 0, 0, 5, 3, '#f0883e'); }
-  const cup = (col) => (c) => { const ol = dark(col, 0.62); c.beginPath(); c.arc(5.4, -5, 2.9, -1.4, 1.4); c.strokeStyle = ol; c.lineWidth = 2.8; c.stroke(); c.strokeStyle = col; c.lineWidth = 1.2; c.stroke(); rr(c, -5, -10, 10, 10, [1, 1, 3, 3], col, ol, 1.2); rr(c, -3.4, -7.6, 2, 6, 1, 'rgba(255,255,255,.6)'); oval(c, 0, -10, 5, 1.9, ol); oval(c, 0, -10, 4, 1.3, '#8a4f3a'); };
-  function can(c, x, y, col) { const ol = '#3b4058'; rr(c, x, y, 20, 26, 3, '#cfd8e0', ol, 1.4); c.fillStyle = col; c.fillRect(x + 0.8, y + 6, 18.4, 14); c.fillStyle = dark(col, 0.3); c.fillRect(x + 14, y + 6, 5.2, 14); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + 3, y + 2.4, 2.4, 21); oval(c, x + 10, y + 13, 4.6, 4.6, '#fff8ea'); oval(c, x + 10, y + 13, 2.6, 2.6, dark(col, 0.1)); oval(c, x + 10, y + 1.6, 9.4, 2.4, '#eef3f7'); c.strokeStyle = ol; c.lineWidth = 0.8; c.stroke(); }
-  // 색색의 병. h는 높이
-  function bottle(c, x, y, col, h = 22) { const ol = dark(col, 0.65); rr(c, x - 2, y - h, 4, 8, 1, lite(col, 0.2), ol, 1); rr(c, x - 4.6, y - h + 6, 9.2, h - 6, [3.6, 3.6, 2, 2], col, ol, 1.2); rr(c, x - 3, y - h + 9, 1.8, h - 12, 0.9, 'rgba(255,255,255,.65)'); rr(c, x - 3.8, y - h * 0.46, 7.6, h * 0.26, 0.6, '#fff8ea'); rr(c, x - 2.4, y - h - 2, 4.8, 3, 1, '#8a5a45'); }
-  // 봉제 인형
-  function plush(c, x, y, k, col, ear = 'round') { c.save(); c.translate(x, y); c.scale(k, k); const ol = dark(col, 0.6), o = (X, Y, a, b, f = col) => { oval(c, X, Y, a + 0.9, b + 0.9, ol); oval(c, X, Y, a, b, f); };
-    if (ear === 'long') { o(-4, -28, 2.6, 7); o(4, -28, 2.6, 7); oval(c, -4, -28, 1.2, 5, '#ffc9c4'); oval(c, 4, -28, 1.2, 5, '#ffc9c4'); } else { o(-6.4, -23, 3.6, 3.6); o(6.4, -23, 3.6, 3.6); oval(c, -6.4, -23, 1.8, 1.8, lite(col, 0.5)); oval(c, 6.4, -23, 1.8, 1.8, lite(col, 0.5)); }
-    o(0, -7, 8, 7.4); oval(c, 0, -6, 5, 5, lite(col, 0.45)); o(-7, -1.6, 3.6, 2.8); o(7, -1.6, 3.6, 2.8); o(0, -18, 8.6, 7.4); oval(c, -3, -21, 3, 1.6, 'rgba(255,255,255,.35)'); oval(c, 0, -15.6, 3.6, 2.6, lite(col, 0.55)); oval(c, -3.4, -18.4, 1.2, 1.5, INK); oval(c, 3.4, -18.4, 1.2, 1.5, INK); oval(c, 0, -16.6, 1.4, 1, INK); line(c, [[-5, -11], [5, -11]], CORAL, 2.4); c.restore(); }
-  // 액자/포스터 그림
-  function flower(c, x, y, col, len = 16) { line(c, [[x, y], [x + 1, y - len]], '#4d8a4a', 1.4); for (let a = 0; a < 5; a++) oval(c, x + 1 + Math.cos(a * 1.257) * 2.8, y - len + Math.sin(a * 1.257) * 2.8, 2.1, 2.1, col); oval(c, x + 1, y - len, 1.5, 1.5, SUN); }
-
-  // furniture.js가 쓰는 그리기 도구 모음
-  // 나무 개머리판의 수제 소총. 원점은 개머리 끝, +x가 총구. kind: 0 카빈, 1 짧은 총, 2 조준경 달린 긴 총
-  function rifle(c, k = 1, tape = TEAL, kind = 0) {
-    c.save(); c.scale(k, k); c.lineJoin = 'round';
-    const end = [47, 41, 55][kind], ol = '#2b2038', M = '#565c7c', path = (d, f, w = 1.1) => { const p = new Path2D(d); c.fillStyle = f; c.fill(p); c.strokeStyle = ol; c.lineWidth = w; c.stroke(p); };
-    line(c, [[20, -0.6], [end, -0.6]], ol, 4.2); line(c, [[20, -0.6], [end, -0.6]], M, 2.5); line(c, [[24, -1.3], [end - 1, -1.3]], '#a9b2cf', 0.8);
-    rr(c, end - 5, -2.6, 6, 4, 1, '#3b4058', ol, 0.9); line(c, [[end - 3, -2.8], [end - 3, -5]], ol, 1.6);
-    path('M0 -1.4C4 -2.6 9 -3.4 13 -3.4L34 -3C35 -1 35 1 34 2.2L19 3L16.6 3.4L14.4 8.4L10.8 7.8L11.8 3.6C8 4 5 6 1.4 7.6C-.4 5 -.8 1.4 0 -1.4Z', '#b5713f');
-    line(c, [[2, 0], [10, -1.8]], '#e6ad6c', 1.3); line(c, [[20, -1.6], [32, -1.4]], '#e6ad6c', 1); line(c, [[0.6, -1], [1.6, 7]], '#3b2738', 1.8);
-    c.beginPath(); c.arc(18, 4, 2.6, 0, Math.PI); c.strokeStyle = ol; c.lineWidth = 1.2; c.stroke();
-    rr(c, 13, -5, 11, 4, 1.2, M, ol, 1); line(c, [[15, -4], [22, -4]], '#a9b2cf', 0.8); line(c, [[17, -2.6], [15, 0.4]], '#cfd6e2', 1.5);
-    c.fillStyle = tape; c.fillRect(26, -3.2, 3, 5.6); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(26, 0.4, 3, 2); c.fillStyle = tape; c.fillRect(30.4, -3, 1.6, 5.4);
-    if (kind === 1) { rr(c, 20.6, 2, 5, 9, 1.4, M, ol, 1); oval(c, 7, 2, 1.7, 1.7, '#fff3dc'); }
-    if (kind === 2) { rr(c, 13, -10, 16, 4, 1.8, '#3b4058', ol, 1); rr(c, 27, -11, 4, 6, 1.4, '#3b4058', ol, 1); oval(c, 31, -8, 1, 2.2, '#8ce0d8'); line(c, [[17, -6], [17, -4]], ol, 1.8); line(c, [[25, -6], [25, -4]], ol, 1.8); }
-    c.restore();
-  }
   // 자원량에 따라 그림이 달라지는 가구(물탱크, 식료품 상자)가 읽는다. 0~4단계.
   const env = { food: 2, water: 2, parts: 2, power: true };
-  const kit = { env, bottle, plush, flower, down, INK, WOOD, PALE, STEEL, CORAL, TEAL, SUN, lite, dark, mix, rand, rr, oval, line, poly, box, cyl, art, panel, rifle, legs, grain, patch, leaf, can, cup, tomato, lettuce, carrotTop };
+  const kit = { env, panel, CORAL, SUN, lite, dark, rr, oval, line }; // furniture.js와 people.js가 쓰는 것
 
   // ---- 그림 파일 ----
   const S = root.SPRITES || {}, pics = new Map();
@@ -239,8 +186,6 @@
     for (const person of people) { const s = person.seat, x = s.x - s.item.x, y = s.y - s.item.y; list.push({ box: [x - 0.19, y - 0.19, s.z + 0.005, x + 0.19, y + 0.19, s.z + 1.7], person }); }
     for (const { p, box: b, person } of C.depthSort(list)) {
       if (person) person.draw(c);
-      else if (p.draw) { const o = project((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2]); c.save(); c.translate(...o); if (!p.air) { const q = (b[3] - b[0]) * 40; oval(c, q * 0.12, 0.6, q, q * 0.46, 'rgba(48,24,66,.26)'); } p.draw(c); c.restore(); }
-      else if (p.cyl) drawCyl(c, p, b);
       else drawBox(c, p, b, rot);
     }
   }

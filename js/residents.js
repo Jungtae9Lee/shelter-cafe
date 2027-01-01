@@ -132,6 +132,8 @@
     }
     // 방어선에 놓인 가구가 막고 있는 바깥 방향. 앞쪽 두 변이 아니면 null
     outward(it) { const [w, d] = C.size(it.type, it.rot); return it.y + d === N ? 0 : it.x + w === N ? 3 : null; }
+    // 안쪽에 서서 바깥을 볼 빈칸이 있는 방어선 가구인지
+    post(zi, it) { const o = this.outward(it); if (o == null) return false; const [dx, dy] = DIRS[o]; return C.cells(it).some(([x, y]) => C.inside(x - dx, y - dy) && !this.solid(zi, x - dx, y - dy)); }
     tasks(g) {
       const seats = [], jobs = [];
       this.zones.forEach((z, zone) => { const line = []; z.items.forEach((it) => {
@@ -140,11 +142,13 @@
         C.seatsOf(it).forEach((s) => { if (this.seatTaken(g, it.id, s.idx)) return; if (s.pose === 'lie' && !g.id) return; // 주인공은 자는 그림이 없다
           if (s.pose === 'guard') jobs.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.likes[it.type] || 0.7), doing: '경비 서기' });
           else if (s.pose === 'pedal') jobs.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: this.lowPower() ? 25 : g.likes[it.type] || 1, doing: '페달 밟기' }); else seats.push({ kind: 'seat', zone, id: it.id, idx: s.idx, w: here * (g.hungry && this.tableAhead(zone, s) ? 30 : 1), doing: g.hungry ? '식사' : '휴식' }); });
-        if (def.group === 'guard' && this.outward(it) != null) line.push(it);
+        if (def.group === 'guard' && this.post(zone, it)) line.push(it);
         const short = def.job && Object.entries(def.job.cost || {}).some(([k, v]) => this.stock[k] < v);
         if (!short && !(def.seats && ['guard', 'pedal'].includes(def.seats[0][3]))) jobs.push({ kind: 'visit', zone, id: it.id, w: here * (g.likes[it.type] || (def.job ? 1 : 0.4)), doing: def.job ? def.job.name : '둘러보기' });
       });
         if (line.length) jobs.push({ kind: 'watch', zone, id: this.pick(line).id, w: (zone === g.zone ? 1 : 0.45) * (g.likes.tower ? 5 : 1.5), doing: '경비 서기' }); });
+      // 구경거리가 많은 방에서도 맡은 일(좋아하는 일과 경비)이 묻히지 않게 한다
+      const lift = Math.max(1, jobs.length / 50); for (const j of jobs) if (j.w >= 1.2 || j.doing === '경비 서기') j.w *= lift;
       return { seats, jobs };
     }
     // 가중치 순서로 뽑아 갈 수 있는 첫 일을 고른다
